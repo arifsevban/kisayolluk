@@ -129,14 +129,14 @@ slint::slint! {
                 viewbox-height: 440;
                 commands: petal.path_data;
                 fill: (root.is_submenu && index == 0)
-                    ? rgb(228, 126, 32)
+                    ? rgb(214, 48, 59)
                     : ((menu-box.hovered_sector == index && petal.enabled)
-                        ? rgb(228, 126, 32)
+                        ? rgb(214, 48, 59)
                         : (petal.enabled ? rgba(42, 45, 53, 0.92) : rgba(26, 28, 33, 0.82)));
                 stroke: (root.is_submenu && index == 0)
-                    ? rgb(250, 164, 70)
+                    ? rgb(248, 113, 113)
                     : ((menu-box.hovered_sector == index && petal.enabled)
-                        ? rgb(250, 164, 70)
+                        ? rgb(248, 113, 113)
                         : (petal.enabled ? rgba(255, 255, 255, 0.12) : rgba(255, 255, 255, 0.04)));
                 stroke-width: ((menu-box.hovered_sector == index && petal.enabled) || (root.is_submenu && index == 0)) ? 1.6px : 1.0px;
             }
@@ -180,7 +180,7 @@ slint::slint! {
                         text: petal.subtitle;
                         font-size: 8px;
                         color: ((menu-box.hovered_sector == index && petal.enabled) || (root.is_submenu && index == 0))
-                            ? rgb(254, 243, 199)
+                            ? rgb(254, 226, 226)
                             : (petal.enabled ? rgb(161, 161, 170) : rgb(82, 82, 91));
                         horizontal-alignment: center;
                         overflow: elide;
@@ -242,10 +242,10 @@ slint::slint! {
                     viewbox-height: 440;
                     commands: fmt.path_data;
                     fill: (menu-box.hovered_sat == index)
-                        ? rgb(228, 126, 32)
+                        ? rgb(214, 48, 59)
                         : rgba(42, 45, 53, 0.95);
                     stroke: (menu-box.hovered_sat == index)
-                        ? rgb(250, 164, 70)
+                        ? rgb(248, 113, 113)
                         : rgba(255, 255, 255, 0.14);
                     stroke-width: (menu-box.hovered_sat == index) ? 1.6px : 1.0px;
                 }
