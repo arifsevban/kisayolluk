@@ -8,6 +8,7 @@ slint = "1.18.1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "tiff"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+tract-onnx = "0.23.11"
 
 [dependencies.windows]
 version = "0.62"
@@ -30,8 +31,7 @@ features = [
 
 [profile.release]
 opt-level = 3
-lto = true
-codegen-units = 1
+lto = "thin"
 panic = "abort"
 strip = true
 

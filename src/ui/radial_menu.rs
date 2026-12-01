@@ -621,6 +621,7 @@ impl RadialMenuController {
             let _ = sender_clone.send(AppEvent::CloseMenu);
         });
 
+        let sender_clone_petal = event_sender.clone();
         let win_weak_petal = window.as_weak();
         window.on_petal_clicked(move |petal_id| {
             if petal_id == "convert" {
@@ -628,6 +629,12 @@ impl RadialMenuController {
                     let cur = win.get_is_submenu();
                     win.set_is_submenu(!cur);
                 }
+            } else if petal_id == "remove_bg" {
+                crate::platform::windows::mouse_hook::set_menu_closed();
+                if let Some(win) = win_weak_petal.upgrade() {
+                    let _ = win.hide();
+                }
+                let _ = sender_clone_petal.send(AppEvent::RemoveBackgroundRequested);
             }
         });
 
@@ -701,11 +708,11 @@ impl RadialMenuController {
                 enabled: true,
             },
             PetalDefinition {
-                id: "action_2".to_string(),
-                title: "İşlem 2".to_string(),
-                subtitle: "Yakında".to_string(),
-                icon: "📦".to_string(),
-                enabled: false,
+                id: "remove_bg".to_string(),
+                title: "Arka Plan".to_string(),
+                subtitle: "Şeffaf PNG".to_string(),
+                icon: "✂️".to_string(),
+                enabled: true,
             },
             PetalDefinition {
                 id: "action_3".to_string(),
@@ -736,14 +743,14 @@ impl RadialMenuController {
         self.window.set_is_submenu(false);
         self.window.set_has_toast(false);
 
-        // 3. Center on mouse cursor (cursor is at center 220, 220 of the 440x440 window)
-        let half_w = 220;
-        let half_h = 220;
-        let pos_x = (x - half_w).max(0);
-        let pos_y = (y - half_h).max(0);
+        // 3. Center on mouse cursor (accounting for Windows DPI scale factor)
+        let scale = self.window.window().scale_factor().max(0.5);
+        let half = (220.0 * scale).round() as i32;
+        let pos_x = (x - half).max(0);
+        let pos_y = (y - half).max(0);
         self.window.window().set_position(slint::PhysicalPosition::new(pos_x, pos_y));
 
-        crate::platform::windows::mouse_hook::set_menu_bounds(true, pos_x, pos_y);
+        crate::platform::windows::mouse_hook::set_menu_bounds_scaled(true, pos_x, pos_y, scale);
 
         let _ = self.window.show();
     }
@@ -754,13 +761,13 @@ impl RadialMenuController {
         self.window.set_can_open_folder(can_open_folder);
         self.window.set_has_toast(true);
 
-        let half_w = 220;
-        let half_h = 220;
-        let pos_x = (x - half_w).max(0);
-        let pos_y = (y - half_h).max(0);
+        let scale = self.window.window().scale_factor().max(0.5);
+        let half = (220.0 * scale).round() as i32;
+        let pos_x = (x - half).max(0);
+        let pos_y = (y - half).max(0);
         self.window.window().set_position(slint::PhysicalPosition::new(pos_x, pos_y));
 
-        crate::platform::windows::mouse_hook::set_menu_bounds(true, pos_x, pos_y);
+        crate::platform::windows::mouse_hook::set_menu_bounds_scaled(true, pos_x, pos_y, scale);
 
         let _ = self.window.show();
 

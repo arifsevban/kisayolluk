@@ -243,6 +243,40 @@ impl KisayollukApp {
                 }
             }
 
+            AppEvent::RemoveBackgroundRequested => {
+                self.state.set_menu_open(false);
+                crate::platform::windows::mouse_hook::set_menu_closed();
+                self.radial_ui.hide();
+
+                if let Some(file) = self.state.get_active_file() {
+                    let settings = self.state.get_settings();
+                    let event_sender = self._event_sender.clone();
+                    let source_path = file.path.clone();
+
+                    std::thread::spawn(move || {
+                        let start_time = Instant::now();
+                        match crate::conversion::BgRemover::remove_background(&source_path, &settings)
+                        {
+                            Ok(output_path) => {
+                                let duration_ms = start_time.elapsed().as_millis();
+                                println!(
+                                    "Arka plan silindi ({} ms): {}",
+                                    duration_ms,
+                                    output_path.display()
+                                );
+                            }
+                            Err(err) => {
+                                eprintln!("Arka plan silme başarısız: {}", err);
+                                event_sender.send(AppEvent::ShowToast {
+                                    message: format!("Arka plan silme hatası: {}", err),
+                                    is_error: true,
+                                });
+                            }
+                        }
+                    });
+                }
+            }
+
             AppEvent::OpenFolder { path } => {
                 NotificationManager::open_in_explorer(&path);
             }

@@ -11,6 +11,23 @@ impl OutputManager {
         output_dir_override: Option<&Path>,
         strategy: CollisionStrategy,
     ) -> Result<PathBuf, String> {
+        Self::determine_named_output_path(
+            source_path,
+            "",
+            target_format.default_extension(),
+            output_dir_override,
+            strategy,
+        )
+    }
+
+    /// Resolves an output path with an extra filename suffix (e.g. `"_nobg"`) and extension.
+    pub fn determine_named_output_path(
+        source_path: &Path,
+        name_suffix: &str,
+        target_ext: &str,
+        output_dir_override: Option<&Path>,
+        strategy: CollisionStrategy,
+    ) -> Result<PathBuf, String> {
         let parent_dir = if let Some(dir) = output_dir_override {
             dir.to_path_buf()
         } else {
@@ -30,8 +47,8 @@ impl OutputManager {
             .map(|s| s.to_string_lossy().to_string())
             .unwrap_or_else(|| "donusturulen".to_string());
 
-        let target_ext = target_format.default_extension();
-        let direct_target = parent_dir.join(format!("{}.{}", stem, target_ext));
+        let base_name = format!("{}{}", stem, name_suffix);
+        let direct_target = parent_dir.join(format!("{}.{}", base_name, target_ext));
 
         if !direct_target.exists() {
             return Ok(direct_target);
@@ -46,7 +63,8 @@ impl OutputManager {
             CollisionStrategy::AddSuffix => {
                 let mut counter = 1;
                 loop {
-                    let candidate = parent_dir.join(format!("{}_{}.{}", stem, counter, target_ext));
+                    let candidate =
+                        parent_dir.join(format!("{}_{}.{}", base_name, counter, target_ext));
                     if !candidate.exists() {
                         return Ok(candidate);
                     }

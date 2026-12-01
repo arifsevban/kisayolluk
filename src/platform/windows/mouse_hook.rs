@@ -23,6 +23,8 @@ static LAST_HOOK_DURATION_NS: AtomicU64 = AtomicU64::new(0);
 static MENU_OPEN: AtomicBool = AtomicBool::new(false);
 static MENU_POS_X: AtomicI32 = AtomicI32::new(0);
 static MENU_POS_Y: AtomicI32 = AtomicI32::new(0);
+static MENU_HALF_SIZE: AtomicI32 = AtomicI32::new(220);
+static MENU_RADIUS: AtomicI32 = AtomicI32::new(225);
 
 static mut EVENT_SENDER: Option<Sender<MouseEvent>> = None;
 static mut HOOK_HANDLE: HHOOK = HHOOK(std::ptr::null_mut());
@@ -57,8 +59,16 @@ pub fn get_last_hook_duration_ns() -> u64 {
 }
 
 pub fn set_menu_bounds(open: bool, pos_x: i32, pos_y: i32) {
+    set_menu_bounds_scaled(open, pos_x, pos_y, 1.0);
+}
+
+pub fn set_menu_bounds_scaled(open: bool, pos_x: i32, pos_y: i32, scale: f32) {
+    let half = (220.0 * scale).round() as i32;
+    let radius = (225.0 * scale).round() as i32;
     MENU_POS_X.store(pos_x, Ordering::Relaxed);
     MENU_POS_Y.store(pos_y, Ordering::Relaxed);
+    MENU_HALF_SIZE.store(half, Ordering::Relaxed);
+    MENU_RADIUS.store(radius, Ordering::Relaxed);
     MENU_OPEN.store(open, Ordering::Relaxed);
 }
 
@@ -219,16 +229,18 @@ unsafe extern "system" fn low_level_mouse_proc(
 
                     let menu_x = MENU_POS_X.load(Ordering::Relaxed);
                     let menu_y = MENU_POS_Y.load(Ordering::Relaxed);
+                    let half = MENU_HALF_SIZE.load(Ordering::Relaxed);
+                    let radius = MENU_RADIUS.load(Ordering::Relaxed);
 
-                    // Circular menu has radius up to 215px centered at (menu_x + 220, menu_y + 220)
-                    let center_x = menu_x + 220;
-                    let center_y = menu_y + 220;
+                    // Circular menu centered at (menu_x + half, menu_y + half) in physical pixels
+                    let center_x = menu_x + half;
+                    let center_y = menu_y + half;
                     let dx = click_x - center_x;
                     let dy = click_y - center_y;
                     let dist_sq = dx * dx + dy * dy;
 
-                    // If click is outside the 225px radius circular menu:
-                    if dist_sq > 225 * 225 {
+                    // If click is outside the scaled circular menu radius:
+                    if dist_sq > radius * radius {
                         is_outside_click = true;
                         if MENU_OPEN.swap(false, Ordering::Relaxed) {
                             if let Some(ref sender) = EVENT_SENDER {

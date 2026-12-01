@@ -133,3 +133,36 @@ fn test_real_image_conversion() {
     let _ = fs::remove_dir_all(&temp_dir);
 }
 
+#[test]
+fn test_bg_remover_inference() {
+    let model = kisayolluk::conversion::BgRemover::model_path();
+    if !model.exists() {
+        // Skip if model isn't cached locally
+        return;
+    }
+
+    let temp_dir = std::env::temp_dir().join("kisayolluk_test_bg");
+    let _ = fs::create_dir_all(&temp_dir);
+
+    let mut img: ImageBuffer<Rgba<u8>, Vec<u8>> = ImageBuffer::new(120, 120);
+    for (x, y, pixel) in img.enumerate_pixels_mut() {
+        if x > 30 && x < 90 && y > 30 && y < 90 {
+            *pixel = Rgba([200, 40, 40, 255]);
+        } else {
+            *pixel = Rgba([240, 240, 240, 255]);
+        }
+    }
+
+    let src_path = temp_dir.join("subject.png");
+    img.save(&src_path).unwrap();
+
+    let settings = AppSettings::default();
+    let out_path = kisayolluk::conversion::BgRemover::remove_background(&src_path, &settings)
+        .expect("BgRemover::remove_background failed");
+
+    assert!(out_path.exists());
+    assert!(out_path.file_name().unwrap().to_string_lossy().contains("_nobg.png"));
+
+    let _ = fs::remove_dir_all(&temp_dir);
+}
+

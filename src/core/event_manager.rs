@@ -16,6 +16,7 @@ pub enum AppEvent {
     OpenSettings,
     CloseMenu,
     ConvertRequested { target_format: SupportedImageFormat },
+    RemoveBackgroundRequested,
     OpenFolder { path: PathBuf },
     ShowToast { message: String, is_error: bool },
     SettingsUpdated(AppSettings),
