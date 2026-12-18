@@ -16,6 +16,9 @@ use crate::system::tray::{SystemTray, TrayCommand};
 use crate::ui::radial_menu::RadialMenuController;
 use crate::ui::settings::SettingsController;
 
+const APP_NAME: &str = "Kısayolluk";
+const APP_VERSION: &str = "0.1.0";
+
 pub struct KisayollukApp {
     state: AppState,
     radial_ui: RadialMenuController,
@@ -90,7 +93,7 @@ impl KisayollukApp {
                                 }
                                 TrayCommand::About => {
                                     let _ = es_tray.send(AppEvent::ShowToast {
-                                        message: "Kısayolluk v0.1.0\nHafif ve Yerel Radyal İşlem Aracı".to_string(),
+                                        message: format!("{} v{}\nHafif ve Yerel Radyal İşlem Aracı". APP_NAME, APP_VERSION),
                                         is_error: false,
                                     });
                                 }
