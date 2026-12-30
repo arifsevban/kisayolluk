@@ -71,7 +71,7 @@ slint::slint! {
             let dx = mx - 220.0;
             let dy = my - 220.0;
             let dist = Math.sqrt(dx * dx + dy * dy);
-            if (dist < 54.0 || dist > 134.0) {
+            if (dist < 56.0 || dist > 132.0) {
                 return -1;
             }
             let a = Math.atan2(dy, dx) / 1deg;
@@ -88,7 +88,7 @@ slint::slint! {
             let dx = mx - 220.0;
             let dy = my - 220.0;
             let dist = Math.sqrt(dx * dx + dy * dy);
-            if (dist < 138.0 || dist > 210.0) {
+            if (dist <= 132.0 || dist > 208.0) {
                 return -1;
             }
             let a = Math.atan2(dy, dx) / 1deg;
@@ -219,52 +219,35 @@ slint::slint! {
                 }
             }
 
-            // 1c. Center Minimal Frosted Hub (File Badge + Name + Size)
+            // 1c. Center Minimal Frosted Hub (Neutral Typography)
             Rectangle {
-                width: 96px;
-                height: 96px;
+                width: 112px;
+                height: 112px;
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
-                border-radius: 48px;
-                background: rgba(22, 23, 28, 0.90);
+                border-radius: 56px;
+                background: rgba(24, 25, 30, 0.96);
                 border-width: 1px;
                 border-color: rgba(255, 255, 255, 0.08);
-                drop-shadow-blur: 14px;
-                drop-shadow-color: rgba(0, 0, 0, 0.45);
 
                 VerticalLayout {
                     alignment: center;
-                    spacing: 4px;
-                    padding-left: 10px;
-                    padding-right: 10px;
+                    spacing: 3px;
+                    padding-left: 12px;
+                    padding-right: 12px;
 
-                    HorizontalLayout {
-                        alignment: center;
-                        Rectangle {
-                            height: 17px;
-                            border-radius: 8.5px;
-                            background: rgba(194, 65, 75, 0.22);
-                            border-width: 1px;
-                            border-color: rgba(224, 108, 117, 0.35);
-
-                            HorizontalLayout {
-                                padding-left: 7px;
-                                padding-right: 7px;
-                                Text {
-                                    text: root.file_format;
-                                    font-size: 8.5px;
-                                    font-weight: 700;
-                                    color: rgb(240, 152, 158);
-                                    vertical-alignment: center;
-                                    horizontal-alignment: center;
-                                }
-                            }
-                        }
+                    Text {
+                        text: root.file_format;
+                        font-size: 9px;
+                        font-weight: 600;
+                        letter-spacing: 0.8px;
+                        color: rgb(156, 160, 174);
+                        horizontal-alignment: center;
                     }
 
                     Text {
                         text: root.file_name;
-                        font-size: 9.5px;
+                        font-size: 10px;
                         font-weight: 500;
                         color: rgb(232, 233, 238);
                         horizontal-alignment: center;
@@ -273,8 +256,8 @@ slint::slint! {
 
                     Text {
                         text: root.file_size;
-                        font-size: 8px;
-                        color: rgb(138, 141, 154);
+                        font-size: 8.5px;
+                        color: rgb(120, 124, 138);
                         horizontal-alignment: center;
                     }
                 }
@@ -350,7 +333,7 @@ slint::slint! {
                     let dist = Math.sqrt(dx * dx + dy * dy);
 
                     // Satellite arc click
-                    if (root.active_submenu >= 0 && dist >= 138.0 && dist <= 210.0) {
+                    if (root.active_submenu >= 0 && dist > 132.0 && dist <= 208.0) {
                         let sat = root.get_sat_sector(touch.mouse-x / 1px, touch.mouse-y / 1px, root.target_formats.length);
                         if (sat >= 0 && sat < root.target_formats.length) {
                             root.satellite_selected(root.target_formats[sat].id);
@@ -359,7 +342,7 @@ slint::slint! {
                     }
 
                     // Primary ring click
-                    if (dist >= 54.0 && dist <= 134.0) {
+                    if (dist >= 56.0 && dist <= 132.0) {
                         let s = root.get_sector(touch.mouse-x / 1px, touch.mouse-y / 1px, root.petals.length);
                         if (s >= 0 && s < root.petals.length) {
                             if (root.petals[s].enabled) {
@@ -614,7 +597,7 @@ pub fn create_daisy_petals(
     let n = count as f32;
 
     let step = 2.0 * std::f32::consts::PI / n;
-    let gap = (5.5_f32).to_radians();
+    let gap = 0.0_f32;
 
     let r_in = 56.0_f32;
     let r_out = 132.0_f32;
@@ -630,7 +613,7 @@ pub fn create_daisy_petals(
             let end_angle = mid_angle + (step - gap) / 2.0;
 
             let path_data = generate_annular_wedge_path(
-                center_x, center_y, r_in, r_out, start_angle, end_angle, 10.0,
+                center_x, center_y, r_in, r_out, start_angle, end_angle, 0.0,
             );
 
             let label_cx = center_x + r_mid * mid_angle.cos();
@@ -681,14 +664,14 @@ pub fn create_satellite_items(
 
     let total_span = span_deg.to_radians();
     let step = total_span / k;
-    let gap = (3.6_f32).to_radians();
+    let gap = 0.0_f32;
 
-    let r_in = 140.0_f32;
-    let r_out = 206.0_f32;
-    let r_mid = (r_in + r_out) / 2.0; // 173.0
+    let r_in = 132.0_f32;
+    let r_out = 204.0_f32;
+    let r_mid = (r_in + r_out) / 2.0; // 168.0
     let box_w = 56.0_f32;
     let box_h = 38.0_f32;
-    let corner_radius = 9.0_f32;
+    let corner_radius = 0.0_f32;
 
     let start_base = parent_mid_angle - total_span / 2.0;
 
