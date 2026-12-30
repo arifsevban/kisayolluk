@@ -35,6 +35,20 @@ impl FormatRegistry {
                 mime_type: "image/webp",
                 supports_alpha: true,
             },
+            SupportedImageFormat::Ico => FormatInfo {
+                format,
+                name: "ICO",
+                extension: "ico",
+                mime_type: "image/x-icon",
+                supports_alpha: true,
+            },
+            SupportedImageFormat::Gif => FormatInfo {
+                format,
+                name: "GIF",
+                extension: "gif",
+                mime_type: "image/gif",
+                supports_alpha: true,
+            },
             SupportedImageFormat::Bmp => FormatInfo {
                 format,
                 name: "BMP",
@@ -52,4 +66,3 @@ impl FormatRegistry {
         }
     }
 }
-

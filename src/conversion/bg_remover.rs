@@ -25,24 +25,13 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 pub struct BgRemover;
 
 impl BgRemover {
-    /// Appends a diagnostic line to `%LOCALAPPDATA%\Kisayolluk\bg.log`.
-    pub fn log_line(msg: &str) {
-        use std::io::Write;
-        let path = Self::model_path()
-            .parent()
-            .and_then(|p| p.parent())
-            .unwrap_or_else(|| Path::new("."))
-            .join("bg.log");
-        if let Some(parent) = path.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        if let Ok(mut f) = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&path)
-        {
-            let _ = writeln!(f, "{}", msg);
-        }
+    /// Returns true when the `u2netp.onnx` model is already present locally.
+    pub fn is_model_cached() -> bool {
+        let path = Self::model_path();
+        path.exists()
+            && std::fs::metadata(&path)
+                .map(|m| m.len() > 1_000_000)
+                .unwrap_or(false)
     }
 
     /// Returns the local cache path for `u2netp.onnx`.

@@ -5,7 +5,7 @@ edition = "2021"
 
 [dependencies]
 slint = "1.18.1"
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "tiff"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "tiff", "ico", "gif"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 tract-onnx = "0.23.11"
@@ -20,6 +20,8 @@ features = [
     "Win32_UI_Shell_Common",
     "Win32_System_Com",
     "Win32_System_Ole",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
     "Win32_System_Variant",
     "Win32_System_Threading",
     "Win32_System_SystemInformation",

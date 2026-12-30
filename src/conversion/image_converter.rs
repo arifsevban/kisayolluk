@@ -1,6 +1,7 @@
 use std::fs::File;
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
+use image::imageops::FilterType;
 use image::{ColorType, DynamicImage, GenericImageView, ImageFormat, Rgb, RgbImage};
 use crate::config::settings::AppSettings;
 use crate::files::file_type::SupportedImageFormat;
@@ -8,24 +9,38 @@ use crate::files::file_type::SupportedImageFormat;
 pub struct ImageConverter;
 
 impl ImageConverter {
+    pub fn decode_image(source_path: &Path) -> Result<DynamicImage, String> {
+        image::ImageReader::open(source_path)
+            .map_err(|e| format!("Dosya açılamadı: {}", e))?
+            .with_guessed_format()
+            .map_err(|e| format!("Görsel formatı okunamadı: {}", e))?
+            .decode()
+            .map_err(|e| format!("Görsel çözümlenemedi (bozuk dosya veya desteklenmeyen alt format): {}", e))
+    }
+
     pub fn convert(
         source_path: &Path,
         target_path: &Path,
         target_format: SupportedImageFormat,
         settings: &AppSettings,
     ) -> Result<PathBuf, String> {
-        let img = image::ImageReader::open(source_path)
-            .map_err(|e| format!("Dosya açılamadı: {}", e))?
-            .decode()
-            .map_err(|e| format!("Görsel çözümlenemedi (bozuk dosya veya desteklenmeyen alt format): {}", e))?;
+        let img = Self::decode_image(source_path)?;
+        Self::save_image(&img, target_path, target_format, settings)
+    }
 
+    pub fn save_image(
+        img: &DynamicImage,
+        target_path: &Path,
+        target_format: SupportedImageFormat,
+        settings: &AppSettings,
+    ) -> Result<PathBuf, String> {
         let file = File::create(target_path)
             .map_err(|e| format!("Hedef dosya oluşturulamadı: {}", e))?;
         let mut writer = BufWriter::new(file);
 
         match target_format {
             SupportedImageFormat::Jpeg => {
-                let rgb_img = Self::composite_on_background(&img, settings.conversion.jpeg_background_color);
+                let rgb_img = Self::composite_on_background(img, settings.conversion.jpeg_background_color);
                 let quality = settings.conversion.jpeg_quality.clamp(1, 100);
                 let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut writer, quality);
                 encoder
@@ -45,9 +60,24 @@ impl ImageConverter {
                 img.write_to(&mut writer, ImageFormat::WebP)
                     .map_err(|e| format!("WEBP dönüştürme hatası: {}", e))?;
             }
+            SupportedImageFormat::Ico => {
+                let (w, h) = img.dimensions();
+                let icon_img = if w > 256 || h > 256 {
+                    img.resize(256, 256, FilterType::Lanczos3)
+                } else {
+                    img.clone()
+                };
+                icon_img
+                    .write_to(&mut writer, ImageFormat::Ico)
+                    .map_err(|e| format!("ICO dönüştürme hatası: {}", e))?;
+            }
+            SupportedImageFormat::Gif => {
+                img.write_to(&mut writer, ImageFormat::Gif)
+                    .map_err(|e| format!("GIF dönüştürme hatası: {}", e))?;
+            }
             SupportedImageFormat::Bmp => {
-                // If the source image has alpha, blend it on white/bg to prevent BMP alpha glitches
-                let rgb_img = Self::composite_on_background(&img, settings.conversion.jpeg_background_color);
+                // Blend alpha onto background color to prevent BMP alpha glitches
+                let rgb_img = Self::composite_on_background(img, settings.conversion.jpeg_background_color);
                 let dyn_rgb = DynamicImage::ImageRgb8(rgb_img);
                 dyn_rgb
                     .write_to(&mut writer, ImageFormat::Bmp)
@@ -62,16 +92,15 @@ impl ImageConverter {
         Ok(target_path.to_path_buf())
     }
 
-    fn composite_on_background(img: &DynamicImage, bg: [u8; 3]) -> RgbImage {
-        let (width, height) = img.dimensions();
-        let mut rgb_img = RgbImage::new(width, height);
-
-        match img {
-            DynamicImage::ImageRgb8(rgb) => return rgb.clone(),
-            _ => {}
+    pub fn composite_on_background(img: &DynamicImage, bg: [u8; 3]) -> RgbImage {
+        if let DynamicImage::ImageRgb8(rgb) = img {
+            return rgb.clone();
         }
 
+        let (width, height) = img.dimensions();
+        let mut rgb_img = RgbImage::new(width, height);
         let rgba = img.to_rgba8();
+
         for y in 0..height {
             for x in 0..width {
                 let p = rgba.get_pixel(x, y);

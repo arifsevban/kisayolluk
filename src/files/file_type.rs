@@ -5,6 +5,8 @@ pub enum SupportedImageFormat {
     Png,
     Jpeg,
     Webp,
+    Ico,
+    Gif,
     Bmp,
     Tiff,
 }
@@ -15,6 +17,8 @@ impl SupportedImageFormat {
             "png" => Some(Self::Png),
             "jpg" | "jpeg" => Some(Self::Jpeg),
             "webp" => Some(Self::Webp),
+            "ico" => Some(Self::Ico),
+            "gif" => Some(Self::Gif),
             "bmp" => Some(Self::Bmp),
             "tif" | "tiff" => Some(Self::Tiff),
             _ => None,
@@ -26,6 +30,8 @@ impl SupportedImageFormat {
             Self::Png => "PNG",
             Self::Jpeg => "JPG",
             Self::Webp => "WEBP",
+            Self::Ico => "ICO",
+            Self::Gif => "GIF",
             Self::Bmp => "BMP",
             Self::Tiff => "TIFF",
         }
@@ -36,6 +42,8 @@ impl SupportedImageFormat {
             Self::Png => "png",
             Self::Jpeg => "jpg",
             Self::Webp => "webp",
+            Self::Ico => "ico",
+            Self::Gif => "gif",
             Self::Bmp => "bmp",
             Self::Tiff => "tiff",
         }
@@ -46,6 +54,8 @@ impl SupportedImageFormat {
             Self::Png,
             Self::Jpeg,
             Self::Webp,
+            Self::Ico,
+            Self::Gif,
             Self::Bmp,
             Self::Tiff,
         ]
@@ -60,4 +70,3 @@ impl SupportedImageFormat {
             .collect()
     }
 }
-
