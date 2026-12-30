@@ -37,7 +37,8 @@ pub fn parse_hotkey_string(str: &str) -> (HOT_KEY_MODIFIERS, u32) {
             "shift" => modifiers |= MOD_SHIFT,
             "alt" => modifiers |= MOD_ALT,
             "win" | "windows" => modifiers |= MOD_WIN,
-            "space" => key = VK_SPACE.0 as u32,
+            "space" | "boşluk" => key = VK_SPACE.0 as u32,
+            "tab" => key = VK_TAB.0 as u32,
             "f1" => key = VK_F1.0 as u32,
             "f2" => key = VK_F2.0 as u32,
             "f3" => key = VK_F3.0 as u32,
@@ -52,7 +53,9 @@ pub fn parse_hotkey_string(str: &str) -> (HOT_KEY_MODIFIERS, u32) {
             "f12" => key = VK_F12.0 as u32,
             s if s.len() == 1 => {
                 let c = s.chars().next().unwrap().to_ascii_uppercase();
-                key = c as u32;
+                if c.is_ascii_alphanumeric() {
+                    key = c as u32;
+                }
             }
             _ => {}
         }
@@ -66,18 +69,25 @@ pub fn start_hotkey_listener(
     hotkey_str: &str,
     sender: Sender<()>,
 ) -> std::result::Result<HotkeyHandle, String> {
-    let (modifiers, key) = parse_hotkey_string(hotkey_str);
+    let trimmed = hotkey_str.trim();
+    if trimmed.is_empty() {
+        return Err("Kısayol boş bırakıldı.".to_string());
+    }
+
+    let (modifiers, key) = parse_hotkey_string(trimmed);
+    if (modifiers & !MOD_NOREPEAT).0 == 0 {
+        return Err(format!(
+            "Kısayol en az bir değiştirici tuş içermelidir (Ctrl, Alt veya Shift): {}",
+            trimmed
+        ));
+    }
+
     let (ready_tx, ready_rx) = std::sync::mpsc::channel();
 
     let thread_handle = thread::spawn(move || unsafe {
         let thread_id = GetCurrentThreadId();
 
-        let registered = RegisterHotKey(
-            None,
-            HOTKEY_ID,
-            modifiers,
-            key,
-        );
+        let registered = RegisterHotKey(None, HOTKEY_ID, modifiers, key);
 
         if let Err(e) = registered {
             let _ = ready_tx.send(Err(format!("Kısayol tuşu kaydedilemedi: {}", e)));

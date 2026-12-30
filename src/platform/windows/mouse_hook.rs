@@ -4,6 +4,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::*;
+use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -15,6 +16,7 @@ pub enum MouseEvent {
 }
 
 static HOOK_ENABLED: AtomicBool = AtomicBool::new(true);
+static MIDDLE_CLICK_ENABLED: AtomicBool = AtomicBool::new(true);
 static WAS_MBUTTON_DOWN: AtomicBool = AtomicBool::new(false);
 static MBUTTON_DOWN_POS_X: AtomicI32 = AtomicI32::new(0);
 static MBUTTON_DOWN_POS_Y: AtomicI32 = AtomicI32::new(0);
@@ -39,7 +41,11 @@ impl MouseHookHandle {
         HOOK_ENABLED.store(enabled, Ordering::SeqCst);
     }
 
-    /// Kept for API compatibility; double-click logic has been replaced with Ctrl + Right Click.
+    pub fn set_middle_click_enabled(&self, enabled: bool) {
+        MIDDLE_CLICK_ENABLED.store(enabled, Ordering::SeqCst);
+    }
+
+    /// Kept for API compatibility.
     pub fn set_double_click_time_ms(&self, _ms: u64) {}
 
     pub fn stop(mut self) {
@@ -50,6 +56,38 @@ impl MouseHookHandle {
         }
         if let Some(handle) = self.thread_handle.take() {
             let _ = handle.join();
+        }
+    }
+}
+
+/// Returns `(left, top, right, bottom)` work area of the monitor containing `(x, y)`.
+pub fn get_monitor_work_area(x: i32, y: i32) -> Option<(i32, i32, i32, i32)> {
+    unsafe {
+        let hmon = MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST);
+        if hmon.0.is_null() {
+            return None;
+        }
+        let mut info = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        if GetMonitorInfoW(hmon, &mut info).as_bool() {
+            let r = info.rcWork;
+            Some((r.left, r.top, r.right, r.bottom))
+        } else {
+            None
+        }
+    }
+}
+
+/// Returns current physical cursor coordinates `(x, y)`.
+pub fn get_cursor_position() -> (i32, i32) {
+    unsafe {
+        let mut pt = POINT::default();
+        if GetCursorPos(&mut pt).is_ok() {
+            (pt.x, pt.y)
+        } else {
+            (400, 300)
         }
     }
 }
@@ -252,8 +290,11 @@ unsafe extern "system" fn low_level_mouse_proc(
             }
 
             // 2. Middle Mouse Button (Mouse Wheel Click) Activation:
-            // Only active on Desktop or File Explorer surfaces when the menu is not already open
-            if !is_outside_click && !MENU_OPEN.load(Ordering::Relaxed) {
+            // Only active when middle-click trigger is enabled and the menu is not already open
+            if MIDDLE_CLICK_ENABLED.load(Ordering::Relaxed)
+                && !is_outside_click
+                && !MENU_OPEN.load(Ordering::Relaxed)
+            {
                 if msg == WM_MBUTTONDOWN {
                     let ms_hook = *(l_param.0 as *const MSLLHOOKSTRUCT);
                     if is_desktop_or_explorer_point(ms_hook.pt) {

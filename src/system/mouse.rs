@@ -22,6 +22,12 @@ impl MouseManager {
         }
     }
 
+    pub fn set_middle_click_enabled(&self, enabled: bool) {
+        if let Some(ref handle) = self.handle {
+            handle.set_middle_click_enabled(enabled);
+        }
+    }
+
     pub fn set_double_click_time_ms(&self, ms: u64) {
         if let Some(ref handle) = self.handle {
             handle.set_double_click_time_ms(ms);
@@ -40,4 +46,3 @@ impl Drop for MouseManager {
         self.stop();
     }
 }
-

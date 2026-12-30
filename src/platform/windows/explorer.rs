@@ -121,31 +121,21 @@ pub fn get_explorer_selection() -> FileResolverResult {
 
         let root_hwnd = get_root_window(target_hwnd);
         let class_name = get_window_class(root_hwnd);
-        let cursor_class = get_window_class(cursor_hwnd);
+        let cursor_root = get_root_window(cursor_hwnd);
+        let cursor_root_class = get_window_class(cursor_root);
 
-        let is_desktop = class_name == "Progman"
-            || class_name == "WorkerW"
-            || cursor_class == "Progman"
-            || cursor_class == "WorkerW"
-            || cursor_class == "SHELLDLL_DefView"
-            || cursor_class == "SysListView32";
+        let is_explorer_fg = class_name == "CabinetWClass" || class_name == "ExploreWClass";
+        let is_explorer_cursor =
+            cursor_root_class == "CabinetWClass" || cursor_root_class == "ExploreWClass";
+        let is_explorer = is_explorer_fg || is_explorer_cursor;
 
-        let is_explorer = class_name == "CabinetWClass"
-            || class_name == "ExploreWClass"
-            || cursor_class == "CabinetWClass";
+        let is_desktop_fg = class_name == "Progman" || class_name == "WorkerW";
+        let is_desktop_cursor =
+            cursor_root_class == "Progman" || cursor_root_class == "WorkerW";
+        let is_desktop = is_desktop_fg || (!is_explorer_fg && is_desktop_cursor);
 
-        // 1. Direct Desktop check if desktop is active/under cursor
-        if is_desktop {
-            let empty = VARIANT::default();
-            let hwnd_var = VARIANT::default();
-            let mut phwnd = 0;
-            if let Ok(disp) = sw.FindWindowSW(&empty, &hwnd_var, SWC_DESKTOP, &mut phwnd, SWFO_NEEDDISPATCH) {
-                return extract_selection_from_dispatch(&disp);
-            }
-        }
-
-        // 2. Direct Explorer check for matching window
-        if is_explorer {
+        // 1. Direct Explorer check first when an Explorer window is active or under cursor
+        if is_explorer_fg || (!is_desktop_fg && is_explorer_cursor) {
             let count = sw.Count().unwrap_or(0);
             for i in 0..count {
                 let var_index = VARIANT::from(i);
@@ -153,12 +143,25 @@ pub fn get_explorer_selection() -> FileResolverResult {
                     if let Ok(wb) = disp.cast::<IWebBrowserApp>() {
                         if let Ok(hwnd_val) = wb.HWND() {
                             let explorer_hwnd = HWND(hwnd_val.0 as *mut _);
-                            if explorer_hwnd == root_hwnd || explorer_hwnd == target_hwnd || explorer_hwnd == cursor_hwnd {
+                            if explorer_hwnd == root_hwnd
+                                || explorer_hwnd == cursor_root
+                                || explorer_hwnd == target_hwnd
+                            {
                                 return extract_selection_from_dispatch(&disp);
                             }
                         }
                     }
                 }
+            }
+        }
+
+        // 2. Direct Desktop check if desktop is active/under cursor
+        if is_desktop {
+            let empty = VARIANT::default();
+            let hwnd_var = VARIANT::default();
+            let mut phwnd = 0;
+            if let Ok(disp) = sw.FindWindowSW(&empty, &hwnd_var, SWC_DESKTOP, &mut phwnd, SWFO_NEEDDISPATCH) {
+                return extract_selection_from_dispatch(&disp);
             }
         }
 
