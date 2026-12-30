@@ -1,10 +1,12 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::mpsc::Sender;
 use std::thread::{self, JoinHandle};
 use windows::core::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
+
+use crate::config::settings::Language;
 
 const WM_TRAY_CALLBACK: u32 = WM_APP + 101;
 const ID_TRAY_TOGGLE: usize = 1001;
@@ -13,6 +15,8 @@ const ID_TRAY_ABOUT: usize = 1003;
 const ID_TRAY_EXIT: usize = 1004;
 
 static TRAY_ENABLED: AtomicBool = AtomicBool::new(true);
+// 0 = Turkish, 1 = English
+static TRAY_LANG: AtomicU8 = AtomicU8::new(0);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayCommand {
@@ -148,6 +152,14 @@ impl SystemTray {
         TRAY_ENABLED.store(enabled, Ordering::SeqCst);
     }
 
+    pub fn set_language(&self, lang: Language) {
+        let code = match lang {
+            Language::Tr => 0,
+            Language::En => 1,
+        };
+        TRAY_LANG.store(code, Ordering::SeqCst);
+    }
+
     pub fn stop(&mut self) {
         if self.hwnd != 0 {
             unsafe {
@@ -224,18 +236,23 @@ unsafe fn show_tray_menu(hwnd: HWND) {
     };
 
     let is_enabled = TRAY_ENABLED.load(Ordering::SeqCst);
-    let toggle_text = if is_enabled {
-        w!("Kısayolluk: Etkin (Tıkla ve Devre Dışı Bırak)")
-    } else {
-        w!("Kısayolluk: Devre Dışı (Tıkla ve Etkinleştir)")
+    let is_en = TRAY_LANG.load(Ordering::SeqCst) == 1;
+    let toggle_text = match (is_enabled, is_en) {
+        (true, false) => w!("Kısayolluk: Etkin (Tıkla ve Devre Dışı Bırak)"),
+        (false, false) => w!("Kısayolluk: Devre Dışı (Tıkla ve Etkinleştir)"),
+        (true, true) => w!("Kısayolluk: Enabled (Click to Disable)"),
+        (false, true) => w!("Kısayolluk: Disabled (Click to Enable)"),
     };
+    let settings_text = if is_en { w!("Settings...") } else { w!("Ayarlar...") };
+    let about_text = if is_en { w!("About") } else { w!("Hakkında") };
+    let exit_text = if is_en { w!("Exit") } else { w!("Çıkış") };
 
     let _ = AppendMenuW(menu, MF_STRING, ID_TRAY_TOGGLE, toggle_text);
     let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-    let _ = AppendMenuW(menu, MF_STRING, ID_TRAY_SETTINGS, w!("Ayarlar..."));
-    let _ = AppendMenuW(menu, MF_STRING, ID_TRAY_ABOUT, w!("Hakkında"));
+    let _ = AppendMenuW(menu, MF_STRING, ID_TRAY_SETTINGS, settings_text);
+    let _ = AppendMenuW(menu, MF_STRING, ID_TRAY_ABOUT, about_text);
     let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-    let _ = AppendMenuW(menu, MF_STRING, ID_TRAY_EXIT, w!("Çıkış"));
+    let _ = AppendMenuW(menu, MF_STRING, ID_TRAY_EXIT, exit_text);
 
     let mut pt = POINT::default();
     let _ = GetCursorPos(&mut pt);

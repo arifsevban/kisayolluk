@@ -5,5 +5,5 @@ pub mod conversion;
 pub mod system;
 pub mod platform;
 pub mod ui;
+pub mod i18n;
 pub mod app;
-

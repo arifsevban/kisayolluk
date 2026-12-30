@@ -46,6 +46,35 @@ fn default_jpeg_bg() -> [u8; 3] {
     [255, 255, 255]
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Language {
+    Tr,
+    En,
+}
+
+impl Default for Language {
+    fn default() -> Self {
+        Self::Tr
+    }
+}
+
+impl Language {
+    pub fn as_code(self) -> &'static str {
+        match self {
+            Self::Tr => "tr",
+            Self::En => "en",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Self {
+        match code.trim().to_ascii_lowercase().as_str() {
+            "en" => Self::En,
+            _ => Self::Tr,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct GeneralSettings {
@@ -54,6 +83,8 @@ pub struct GeneralSettings {
     pub enabled: bool,
     #[serde(default = "default_true")]
     pub show_tray_icon: bool,
+    #[serde(default)]
+    pub language: Language,
 }
 
 impl Default for GeneralSettings {
@@ -62,6 +93,7 @@ impl Default for GeneralSettings {
             start_with_windows: false,
             enabled: true,
             show_tray_icon: true,
+            language: Language::Tr,
         }
     }
 }

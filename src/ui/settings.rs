@@ -3,7 +3,7 @@ use std::rc::Rc;
 use std::sync::mpsc::Sender;
 use slint::ComponentHandle;
 
-use crate::config::settings::{AppSettings, CollisionStrategy};
+use crate::config::settings::{AppSettings, CollisionStrategy, Language};
 use crate::core::event_manager::AppEvent;
 
 slint::slint! {
@@ -100,11 +100,12 @@ slint::slint! {
     }
 
     export component SettingsWindow inherits Window {
-        title: "Kısayolluk Ayarları";
+        title: root.is_en ? "Kısayolluk Settings" : "Kısayolluk Ayarları";
         width: 460px;
-        height: 550px;
+        height: 590px;
         background: rgb(20, 21, 26);
 
+        in-out property <bool> is_en: false;
         in-out property <bool> start_with_windows: false;
         in-out property <bool> app_enabled: true;
         in-out property <bool> show_tray_icon: true;
@@ -159,14 +160,16 @@ slint::slint! {
                         color: rgb(242, 243, 246);
                     }
                     Text {
-                        text: "Hafif, minimal ve yerel görsel işlem aracı";
+                        text: root.is_en
+                            ? "Lightweight local radial image utility"
+                            : "Hafif, minimal ve yerel görsel işlem aracı";
                         font-size: 11px;
                         color: rgb(142, 145, 158);
                     }
                 }
             }
 
-            // Section 1: Genel
+            // Section 1: General
             Rectangle {
                 background: rgb(28, 29, 35);
                 border-radius: 14px;
@@ -178,31 +181,97 @@ slint::slint! {
                     spacing: 8px;
 
                     Text {
-                        text: "GENEL";
+                        text: root.is_en ? "GENERAL" : "GENEL";
                         font-size: 10px;
                         font-weight: 700;
                         letter-spacing: 0.8px;
                         color: rgb(142, 145, 158);
                     }
 
+                    // Language selector
+                    HorizontalLayout {
+                        alignment: space-between;
+                        spacing: 10px;
+
+                        Text {
+                            text: root.is_en ? "Language" : "Dil";
+                            font-size: 12.5px;
+                            font-weight: 500;
+                            color: rgb(235, 236, 241);
+                            vertical-alignment: center;
+                        }
+
+                        Rectangle {
+                            width: 148px;
+                            height: 28px;
+                            border-radius: 9px;
+                            background: rgb(20, 21, 26);
+                            border-width: 1px;
+                            border-color: rgba(255, 255, 255, 0.06);
+
+                            HorizontalLayout {
+                                padding: 3px;
+                                spacing: 3px;
+
+                                lang-tr := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.is_en = false; }
+                                    Rectangle {
+                                        border-radius: 6px;
+                                        background: !root.is_en
+                                            ? rgb(194, 65, 75)
+                                            : (lang-tr.has-hover ? rgba(255, 255, 255, 0.06) : transparent);
+                                        Text {
+                                            text: "Türkçe";
+                                            font-size: 10.5px;
+                                            font-weight: !root.is_en ? 600 : 400;
+                                            color: !root.is_en ? rgb(255, 248, 249) : rgb(168, 171, 184);
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+
+                                lang-en := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.is_en = true; }
+                                    Rectangle {
+                                        border-radius: 6px;
+                                        background: root.is_en
+                                            ? rgb(194, 65, 75)
+                                            : (lang-en.has-hover ? rgba(255, 255, 255, 0.06) : transparent);
+                                        Text {
+                                            text: "English";
+                                            font-size: 10.5px;
+                                            font-weight: root.is_en ? 600 : 400;
+                                            color: root.is_en ? rgb(255, 248, 249) : rgb(168, 171, 184);
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     SoftSwitch {
-                        label: "Kısayolluk Etkin";
+                        label: root.is_en ? "Enable Kısayolluk" : "Kısayolluk Etkin";
                         checked <=> root.app_enabled;
                     }
 
                     SoftSwitch {
-                        label: "Windows ile Başlat";
+                        label: root.is_en ? "Start with Windows" : "Windows ile Başlat";
                         checked <=> root.start_with_windows;
                     }
 
                     SoftSwitch {
-                        label: "Sistem Tepsisi Simgesi";
+                        label: root.is_en ? "Show Tray Icon" : "Sistem Tepsisi Simgesi";
                         checked <=> root.show_tray_icon;
                     }
                 }
             }
 
-            // Section 2: Açılış Kısayolu
+            // Section 2: Trigger Shortcut
             Rectangle {
                 background: rgb(28, 29, 35);
                 border-radius: 14px;
@@ -214,7 +283,7 @@ slint::slint! {
                     spacing: 10px;
 
                     Text {
-                        text: "MENÜ AÇILIŞ KISAYOLU";
+                        text: root.is_en ? "TRIGGER SHORTCUT" : "MENÜ AÇILIŞ KISAYOLU";
                         font-size: 10px;
                         font-weight: 700;
                         letter-spacing: 0.8px;
@@ -222,8 +291,10 @@ slint::slint! {
                     }
 
                     SoftSwitch {
-                        label: "Orta Fare Tuşu ile Aç";
-                        description: "Masaüstü ve Dosya Gezgini'nde seçili dosyada";
+                        label: root.is_en ? "Open with Middle Click" : "Orta Fare Tuşu ile Aç";
+                        description: root.is_en
+                            ? "On selected file in Explorer or Desktop"
+                            : "Masaüstü ve Dosya Gezgini'nde seçili dosyada";
                         checked <=> root.middle_click_enabled;
                     }
 
@@ -232,7 +303,7 @@ slint::slint! {
                         alignment: space-between;
 
                         Text {
-                            text: "Klavye Kısayolu";
+                            text: root.is_en ? "Keyboard Shortcut" : "Klavye Kısayolu";
                             font-size: 12.5px;
                             font-weight: 500;
                             color: rgb(235, 236, 241);
@@ -285,7 +356,7 @@ slint::slint! {
                 }
             }
 
-            // Section 3: Görsel İşlemler
+            // Section 3: Image Processing
             Rectangle {
                 background: rgb(28, 29, 35);
                 border-radius: 14px;
@@ -297,7 +368,7 @@ slint::slint! {
                     spacing: 12px;
 
                     Text {
-                        text: "GÖRSEL İŞLEMLER";
+                        text: root.is_en ? "IMAGE ACTIONS" : "GÖRSEL İŞLEMLER";
                         font-size: 10px;
                         font-weight: 700;
                         letter-spacing: 0.8px;
@@ -310,7 +381,7 @@ slint::slint! {
                         spacing: 10px;
 
                         Text {
-                            text: "JPEG Kalitesi";
+                            text: root.is_en ? "JPEG Quality" : "JPEG Kalitesi";
                             font-size: 12.5px;
                             font-weight: 500;
                             color: rgb(235, 236, 241);
@@ -401,7 +472,9 @@ slint::slint! {
                             }
 
                             Text {
-                                text: "%" + root.jpeg_quality;
+                                text: root.is_en
+                                    ? root.jpeg_quality + "%"
+                                    : "%" + root.jpeg_quality;
                                 width: 34px;
                                 font-size: 12px;
                                 font-weight: 600;
@@ -418,7 +491,7 @@ slint::slint! {
                         spacing: 10px;
 
                         Text {
-                            text: "Çakışma Durumu";
+                            text: root.is_en ? "If File Exists" : "Çakışma Durumu";
                             font-size: 12.5px;
                             font-weight: 500;
                             color: rgb(235, 236, 241);
@@ -446,7 +519,7 @@ slint::slint! {
                                             ? rgb(194, 65, 75)
                                             : (seg0.has-hover ? rgba(255, 255, 255, 0.06) : transparent);
                                         Text {
-                                            text: "Numaralandır";
+                                            text: root.is_en ? "Suffix" : "Numaralandır";
                                             font-size: 10.5px;
                                             font-weight: root.collision_index == 0 ? 600 : 400;
                                             color: root.collision_index == 0 ? rgb(255, 248, 249) : rgb(168, 171, 184);
@@ -465,7 +538,7 @@ slint::slint! {
                                             ? rgb(194, 65, 75)
                                             : (seg1.has-hover ? rgba(255, 255, 255, 0.06) : transparent);
                                         Text {
-                                            text: "Üzerine Yaz";
+                                            text: root.is_en ? "Overwrite" : "Üzerine Yaz";
                                             font-size: 10.5px;
                                             font-weight: root.collision_index == 1 ? 600 : 400;
                                             color: root.collision_index == 1 ? rgb(255, 248, 249) : rgb(168, 171, 184);
@@ -484,7 +557,7 @@ slint::slint! {
                                             ? rgb(194, 65, 75)
                                             : (seg2.has-hover ? rgba(255, 255, 255, 0.06) : transparent);
                                         Text {
-                                            text: "Atla";
+                                            text: root.is_en ? "Skip" : "Atla";
                                             font-size: 10.5px;
                                             font-weight: root.collision_index == 2 ? 600 : 400;
                                             color: root.collision_index == 2 ? rgb(255, 248, 249) : rgb(168, 171, 184);
@@ -519,7 +592,7 @@ slint::slint! {
                         border-color: rgba(255, 255, 255, 0.08);
 
                         Text {
-                            text: "Vazgeç";
+                            text: root.is_en ? "Cancel" : "Vazgeç";
                             font-size: 12px;
                             font-weight: 500;
                             color: rgb(206, 209, 220);
@@ -544,7 +617,7 @@ slint::slint! {
                         border-color: rgba(235, 130, 138, 0.45);
 
                         Text {
-                            text: "Kaydet ve Uygula";
+                            text: root.is_en ? "Save & Apply" : "Kaydet ve Uygula";
                             font-size: 12px;
                             font-weight: 600;
                             color: rgb(255, 248, 249);
@@ -574,6 +647,11 @@ impl SettingsController {
         window.on_save_clicked(move || {
             if let Some(win) = win_weak.upgrade() {
                 let mut settings = base_ref.borrow().clone();
+                settings.general.language = if win.get_is_en() {
+                    Language::En
+                } else {
+                    Language::Tr
+                };
                 settings.general.start_with_windows = win.get_start_with_windows();
                 settings.general.enabled = win.get_app_enabled();
                 settings.general.show_tray_icon = win.get_show_tray_icon();
@@ -608,6 +686,8 @@ impl SettingsController {
     pub fn show(&self, current: &AppSettings) {
         *self.base_settings.borrow_mut() = current.clone();
 
+        self.window
+            .set_is_en(current.general.language == Language::En);
         self.window
             .set_start_with_windows(current.general.start_with_windows);
         self.window.set_app_enabled(current.general.enabled);

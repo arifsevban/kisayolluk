@@ -51,3 +51,26 @@ fn test_supported_format_extensions() {
     assert_eq!(SupportedImageFormat::from_extension("exe"), None);
     assert_eq!(SupportedImageFormat::from_extension("txt"), None);
 }
+
+#[test]
+fn test_language_setting_and_i18n() {
+    use kisayolluk::config::settings::Language;
+    use kisayolluk::i18n::Strings;
+
+    let mut settings = AppSettings::default();
+    assert_eq!(settings.general.language, Language::Tr);
+
+    settings.general.language = Language::En;
+    let json = serde_json::to_string(&settings).unwrap();
+    assert!(json.contains("\"language\": \"en\"") || json.contains("\"language\":\"en\""));
+    let parsed: AppSettings = serde_json::from_str(&json).unwrap();
+    assert_eq!(parsed.general.language, Language::En);
+
+    let tr = Strings::new(Language::Tr);
+    let en = Strings::new(Language::En);
+    assert_eq!(tr.petal_convert_title(), "Dönüştür");
+    assert_eq!(en.petal_convert_title(), "Convert");
+    assert_eq!(tr.petal_bg_title(), "Arka Plan");
+    assert_eq!(en.petal_bg_title(), "Remove BG");
+    assert_eq!(en.open_folder(), "Open Folder");
+}

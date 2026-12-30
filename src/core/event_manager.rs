@@ -16,6 +16,7 @@ pub enum AppEvent {
     },
     ToggleEnabled,
     OpenSettings,
+    ShowAbout,
     CloseMenu,
     ConvertRequested { target_format: SupportedImageFormat },
     RemoveBackgroundRequested,

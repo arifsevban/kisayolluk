@@ -10,6 +10,7 @@ use crate::conversion::image_tools::ImageTools;
 use crate::core::app_state::AppState;
 use crate::core::event_manager::{AppEvent, EventSender};
 use crate::files::resolver::{resolve_selected_file, FileResolverResult};
+use crate::i18n::Strings;
 use crate::platform::windows::clipboard;
 use crate::platform::windows::mouse_hook;
 use crate::system::keyboard::KeyboardManager;
@@ -57,21 +58,23 @@ impl KisayollukApp {
         Ok(())
     }
 
-    fn spawn_tray(raw_sender: &Sender<AppEvent>, enabled: bool) -> Option<SystemTray> {
+    fn spawn_tray(
+        raw_sender: &Sender<AppEvent>,
+        enabled: bool,
+        language: crate::config::settings::Language,
+    ) -> Option<SystemTray> {
         let (tray_tx, tray_rx) = std::sync::mpsc::channel();
         match SystemTray::new(tray_tx) {
             Ok(t) => {
                 t.set_enabled(enabled);
+                t.set_language(language);
                 let es_tray = raw_sender.clone();
                 thread::spawn(move || {
                     while let Ok(cmd) = tray_rx.recv() {
                         let ev = match cmd {
                             TrayCommand::ToggleEnabled => AppEvent::ToggleEnabled,
                             TrayCommand::OpenSettings => AppEvent::OpenSettings,
-                            TrayCommand::About => AppEvent::ShowToast {
-                                message: format!("{} v{} · Minimal Görsel İşlem Aracı", APP_NAME, APP_VERSION),
-                                is_error: false,
-                            },
+                            TrayCommand::About => AppEvent::ShowAbout,
                             TrayCommand::Exit => AppEvent::ExitApp,
                         };
                         if es_tray.send(ev).is_err() {
@@ -97,6 +100,7 @@ impl KisayollukApp {
 
         let radial_ui = RadialMenuController::new(event_sender.clone())
             .map_err(|e| format!("Radial UI başlatılamadı: {}", e))?;
+        radial_ui.set_language(settings.general.language);
 
         let settings_ui = SettingsController::new(event_sender.clone())
             .map_err(|e| format!("Settings UI başlatılamadı: {}", e))?;
@@ -133,7 +137,11 @@ impl KisayollukApp {
         }
 
         let tray = if settings.general.show_tray_icon {
-            Self::spawn_tray(&event_sender, settings.general.enabled)
+            Self::spawn_tray(
+                &event_sender,
+                settings.general.enabled,
+                settings.general.language,
+            )
         } else {
             None
         };
@@ -195,62 +203,50 @@ impl KisayollukApp {
                 self.trigger_menu_at(x, y);
             }
 
-            AppEvent::FileResolved { resolution, x, y } => match resolution {
-                FileResolverResult::Selected(ctx) => {
-                    if ctx.is_directory {
+            AppEvent::FileResolved { resolution, x, y } => {
+                let s = Strings::new(self.state.get_settings().general.language);
+                match resolution {
+                    FileResolverResult::Selected(ctx) => {
+                        if ctx.is_directory {
+                            self.radial_ui.show_toast(s.folder_selected(), true, false, x, y);
+                            return;
+                        }
+
+                        if ctx.format.is_none() {
+                            self.radial_ui.show_toast(
+                                &s.unsupported_format(&ctx.extension),
+                                true,
+                                false,
+                                x,
+                                y,
+                            );
+                            return;
+                        }
+
+                        self.state.set_active_file(Some(ctx.clone()));
+                        self.state.set_menu_open(true);
+                        self.radial_ui.show_menu(&ctx, x, y);
+                    }
+                    FileResolverResult::NoSelection => {
+                        self.radial_ui.show_toast(s.no_selection(), true, false, x, y);
+                    }
+                    FileResolverResult::MultipleSelection(count) => {
                         self.radial_ui.show_toast(
-                            "Klasör seçildi. İşlem için bir görsel dosyası seçin.",
+                            &s.multiple_selection(count),
                             true,
                             false,
                             x,
                             y,
                         );
-                        return;
                     }
-
-                    if ctx.format.is_none() {
-                        self.radial_ui.show_toast(
-                            &format!(
-                                "Desteklenmeyen format (.{}).\nPNG, JPG, WEBP, ICO, GIF, BMP, TIFF seçin.",
-                                ctx.extension
-                            ),
-                            true,
-                            false,
-                            x,
-                            y,
-                        );
-                        return;
+                    FileResolverResult::UnsupportedApp => {
+                        self.radial_ui.show_toast(s.unsupported_app(), true, false, x, y);
                     }
-
-                    self.state.set_active_file(Some(ctx.clone()));
-                    self.state.set_menu_open(true);
-                    self.radial_ui.show_menu(&ctx, x, y);
+                    FileResolverResult::Error(err) => {
+                        self.radial_ui.show_toast(&err, true, false, x, y);
+                    }
                 }
-                FileResolverResult::NoSelection => {
-                    self.radial_ui.show_toast("Önce bir görsel dosyası seçin.", true, false, x, y);
-                }
-                FileResolverResult::MultipleSelection(count) => {
-                    self.radial_ui.show_toast(
-                        &format!("Devam etmek için tek bir dosya seçin ({} seçili).", count),
-                        true,
-                        false,
-                        x,
-                        y,
-                    );
-                }
-                FileResolverResult::UnsupportedApp => {
-                    self.radial_ui.show_toast(
-                        "Dosya Gezgini veya Masaüstü'nde bir dosya seçin.",
-                        true,
-                        false,
-                        x,
-                        y,
-                    );
-                }
-                FileResolverResult::Error(err) => {
-                    self.radial_ui.show_toast(&err, true, false, x, y);
-                }
-            },
+            }
 
             AppEvent::ConvertRequested { target_format } => {
                 self.close_menu_immediately();
@@ -278,8 +274,9 @@ impl KisayollukApp {
                             }
                             Err(err) => {
                                 eprintln!("Dönüştürme başarısız: {}", err);
+                                let s = Strings::new(settings.general.language);
                                 event_sender.send(AppEvent::ShowToast {
-                                    message: format!("Dönüştürme hatası: {}", err),
+                                    message: s.err_convert(&err),
                                     is_error: true,
                                 });
                             }
@@ -298,8 +295,9 @@ impl KisayollukApp {
                     let source_path = file.path.clone();
 
                     if !BgRemover::is_model_cached() {
+                        let s = Strings::new(settings.general.language);
                         self.radial_ui.show_toast_with_duration(
-                            "Yapay zeka modeli indiriliyor (~4.4 MB)...",
+                            s.downloading_model(),
                             false,
                             false,
                             self.last_click_pos.0,
@@ -321,8 +319,9 @@ impl KisayollukApp {
                             }
                             Err(err) => {
                                 eprintln!("Arka plan silme başarısız: {}", err);
+                                let s = Strings::new(settings.general.language);
                                 event_sender.send(AppEvent::ShowToast {
-                                    message: format!("Arka plan silme hatası: {}", err),
+                                    message: s.err_bg_remove(&err),
                                     is_error: true,
                                 });
                             }
@@ -353,8 +352,9 @@ impl KisayollukApp {
                             }
                             Err(err) => {
                                 eprintln!("Boyutlandırma başarısız: {}", err);
+                                let s = Strings::new(settings.general.language);
                                 event_sender.send(AppEvent::ShowToast {
-                                    message: format!("Boyutlandırma hatası: {}", err),
+                                    message: s.err_resize(&err),
                                     is_error: true,
                                 });
                             }
@@ -367,21 +367,25 @@ impl KisayollukApp {
                 self.close_menu_immediately();
 
                 if let Some(file) = self.state.get_active_file() {
+                    let lang = self.state.get_settings().general.language;
                     let event_sender = self.event_sender.clone();
                     let source_path = file.path.clone();
 
-                    thread::spawn(move || match clipboard::copy_image_to_clipboard(&source_path) {
-                        Ok(()) => {
-                            event_sender.send(AppEvent::ShowToast {
-                                message: "Görsel panoya kopyalandı.".to_string(),
-                                is_error: false,
-                            });
-                        }
-                        Err(err) => {
-                            event_sender.send(AppEvent::ShowToast {
-                                message: format!("Pano hatası: {}", err),
-                                is_error: true,
-                            });
+                    thread::spawn(move || {
+                        let s = Strings::new(lang);
+                        match clipboard::copy_image_to_clipboard(&source_path) {
+                            Ok(()) => {
+                                event_sender.send(AppEvent::ShowToast {
+                                    message: s.copied_image().to_string(),
+                                    is_error: false,
+                                });
+                            }
+                            Err(err) => {
+                                event_sender.send(AppEvent::ShowToast {
+                                    message: s.err_clipboard(&err),
+                                    is_error: true,
+                                });
+                            }
                         }
                     });
                 }
@@ -391,11 +395,12 @@ impl KisayollukApp {
                 self.close_menu_immediately();
 
                 if let Some(file) = self.state.get_active_file() {
+                    let s = Strings::new(self.state.get_settings().general.language);
                     let path_str = file.path.to_string_lossy().to_string();
                     match clipboard::copy_text_to_clipboard(&path_str) {
                         Ok(()) => {
                             self.radial_ui.show_toast_with_duration(
-                                "Dosya yolu kopyalandı.",
+                                s.copied_path(),
                                 false,
                                 false,
                                 self.last_click_pos.0,
@@ -405,7 +410,7 @@ impl KisayollukApp {
                         }
                         Err(err) => {
                             self.radial_ui.show_toast(
-                                &format!("Pano hatası: {}", err),
+                                &s.err_clipboard(&err),
                                 true,
                                 false,
                                 self.last_click_pos.0,
@@ -431,8 +436,9 @@ impl KisayollukApp {
                             println!("Görsel döndürüldü: {}", output_path.display());
                         }
                         Err(err) => {
+                            let s = Strings::new(settings.general.language);
                             event_sender.send(AppEvent::ShowToast {
-                                message: format!("Döndürme hatası: {}", err),
+                                message: s.err_rotate(&err),
                                 is_error: true,
                             });
                         }
@@ -455,8 +461,9 @@ impl KisayollukApp {
                             println!("Meta veriler temizlendi: {}", output_path.display());
                         }
                         Err(err) => {
+                            let s = Strings::new(settings.general.language);
                             event_sender.send(AppEvent::ShowToast {
-                                message: format!("EXIF temizleme hatası: {}", err),
+                                message: s.err_strip_exif(&err),
                                 is_error: true,
                             });
                         }
@@ -495,10 +502,22 @@ impl KisayollukApp {
                 self.settings_ui.show(&current_settings);
             }
 
+            AppEvent::ShowAbout => {
+                let s = Strings::new(self.state.get_settings().general.language);
+                self.radial_ui.show_toast(
+                    &s.about_message(APP_NAME, APP_VERSION),
+                    false,
+                    false,
+                    self.last_click_pos.0,
+                    self.last_click_pos.1,
+                );
+            }
+
             AppEvent::SettingsUpdated(new_settings) => {
                 let _ = save_settings(&new_settings);
                 let _ = set_startup(new_settings.general.start_with_windows);
 
+                self.radial_ui.set_language(new_settings.general.language);
                 self.mouse_mgr.set_enabled(new_settings.general.enabled);
                 self.mouse_mgr
                     .set_middle_click_enabled(new_settings.shortcuts.middle_click_enabled);
@@ -510,9 +529,10 @@ impl KisayollukApp {
                         &new_settings.shortcuts.global_shortcut,
                         &self.raw_sender,
                     ) {
+                        let s = Strings::new(new_settings.general.language);
                         eprintln!("Kısayol güncellenemedi: {}", err);
                         self.radial_ui.show_toast(
-                            &format!("Kısayol kaydedilemedi: {}", err),
+                            &s.err_hotkey(&err),
                             true,
                             false,
                             self.last_click_pos.0,
@@ -521,13 +541,17 @@ impl KisayollukApp {
                     }
                 }
 
-                // Dynamically sync system tray visibility & enabled state
+                // Dynamically sync system tray visibility, enabled state & language
                 if new_settings.general.show_tray_icon {
                     if let Some(ref tray) = self.tray {
                         tray.set_enabled(new_settings.general.enabled);
+                        tray.set_language(new_settings.general.language);
                     } else {
-                        self.tray =
-                            Self::spawn_tray(&self.raw_sender, new_settings.general.enabled);
+                        self.tray = Self::spawn_tray(
+                            &self.raw_sender,
+                            new_settings.general.enabled,
+                            new_settings.general.language,
+                        );
                     }
                 } else {
                     self.tray = None;

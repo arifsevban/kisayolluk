@@ -3,10 +3,12 @@ use std::rc::Rc;
 use std::sync::mpsc::Sender;
 use slint::{ComponentHandle, ModelRc, VecModel};
 
+use crate::config::settings::Language;
 use crate::conversion::ResizePreset;
 use crate::core::event_manager::AppEvent;
 use crate::files::file_context::FileContext;
 use crate::files::file_type::SupportedImageFormat;
+use crate::i18n::Strings;
 
 slint::slint! {
     export struct TargetFormatItem {
@@ -58,6 +60,7 @@ slint::slint! {
         in property <bool> has_toast: false;
         in property <bool> toast_is_error: false;
         in property <bool> can_open_folder: false;
+        in property <string> open_folder_label: "Klasörü Aç";
 
         callback petal_clicked(string);
         callback satellite_selected(string);
@@ -474,7 +477,7 @@ slint::slint! {
                                     : rgba(255, 255, 255, 0.10);
 
                                 Text {
-                                    text: "Klasörü Aç";
+                                    text: root.open_folder_label;
                                     font-size: 10.5px;
                                     font-weight: 600;
                                     color: rgb(242, 243, 246);
@@ -726,17 +729,23 @@ pub fn create_satellite_petals(
     create_satellite_items(&entries, cx, cy, parent_mid_angle, span_deg)
 }
 
-fn build_resize_satellites() -> (Vec<TargetFormatItem>, f32) {
-    // Reverse order so the bottom arc reads naturally left-to-right (%75 -> 720p)
+fn build_resize_satellites(lang: Language) -> (Vec<TargetFormatItem>, f32) {
+    let s = Strings::new(lang);
+    // Reverse order so the bottom arc reads naturally left-to-right (75% -> 720p)
     let entries: Vec<SatelliteEntry> = ResizePreset::all()
         .iter()
         .rev()
         .map(|p| SatelliteEntry {
             id: format!("resize:{}", p.id()),
-            label: p.label().to_string(),
+            label: match (p, lang) {
+                (ResizePreset::Percent75, Language::En) => "75%".to_string(),
+                (ResizePreset::Percent50, Language::En) => "50%".to_string(),
+                (ResizePreset::Percent25, Language::En) => "25%".to_string(),
+                _ => p.label().to_string(),
+            },
             sublabel: match p {
                 ResizePreset::Percent75 | ResizePreset::Percent50 | ResizePreset::Percent25 => {
-                    "ölçek".to_string()
+                    s.resize_scale_sub().to_string()
                 }
                 ResizePreset::Fit1080p => "HD".to_string(),
                 ResizePreset::Fit720p => "web".to_string(),
@@ -755,28 +764,29 @@ fn build_resize_satellites() -> (Vec<TargetFormatItem>, f32) {
     (items, span_deg)
 }
 
-fn build_tools_satellites() -> (Vec<TargetFormatItem>, f32) {
+fn build_tools_satellites(lang: Language) -> (Vec<TargetFormatItem>, f32) {
+    let s = Strings::new(lang);
     // Reversed so the left arc reads naturally top-to-bottom
     let entries = vec![
         SatelliteEntry {
             id: "tool:strip_exif".to_string(),
-            label: "EXIF Sil".to_string(),
-            sublabel: "temiz".to_string(),
+            label: s.tool_strip_exif().to_string(),
+            sublabel: s.tool_strip_exif_sub().to_string(),
         },
         SatelliteEntry {
             id: "tool:rotate_cw".to_string(),
             label: "90° ↻".to_string(),
-            sublabel: "döndür".to_string(),
+            sublabel: s.tool_rotate_sub().to_string(),
         },
         SatelliteEntry {
             id: "tool:copy_path".to_string(),
-            label: "Yol".to_string(),
-            sublabel: "kopyala".to_string(),
+            label: s.tool_copy_path().to_string(),
+            sublabel: s.tool_copy_path_sub().to_string(),
         },
         SatelliteEntry {
             id: "tool:copy_image".to_string(),
-            label: "Panoya".to_string(),
-            sublabel: "görsel".to_string(),
+            label: s.tool_copy_image().to_string(),
+            sublabel: s.tool_copy_image_sub().to_string(),
         },
     ];
 
@@ -794,12 +804,14 @@ fn build_tools_satellites() -> (Vec<TargetFormatItem>, f32) {
 pub struct RadialMenuController {
     window: RadialMenuWindow,
     current_format: Rc<RefCell<Option<SupportedImageFormat>>>,
+    current_language: Rc<RefCell<Language>>,
 }
 
 impl RadialMenuController {
     pub fn new(event_sender: Sender<AppEvent>) -> Result<Self, slint::PlatformError> {
         let window = RadialMenuWindow::new()?;
         let current_format: Rc<RefCell<Option<SupportedImageFormat>>> = Rc::new(RefCell::new(None));
+        let current_language: Rc<RefCell<Language>> = Rc::new(RefCell::new(Language::Tr));
 
         let sender_clone = event_sender.clone();
         let win_weak_close = window.as_weak();
@@ -814,10 +826,12 @@ impl RadialMenuController {
         let sender_clone_petal = event_sender.clone();
         let win_weak_petal = window.as_weak();
         let fmt_ref = current_format.clone();
+        let lang_ref = current_language.clone();
         window.on_petal_clicked(move |petal_id| {
             let Some(win) = win_weak_petal.upgrade() else {
                 return;
             };
+            let lang = *lang_ref.borrow();
 
             match petal_id.as_str() {
                 "convert" => {
@@ -847,7 +861,7 @@ impl RadialMenuController {
                     if win.get_active_submenu() == 2 {
                         win.set_active_submenu(-1);
                     } else {
-                        let (sat_items, span_deg) = build_resize_satellites();
+                        let (sat_items, span_deg) = build_resize_satellites(lang);
                         win.set_target_formats(ModelRc::from(Rc::new(VecModel::from(sat_items))));
                         win.set_sat_center_deg(90.0);
                         win.set_sat_span_deg(span_deg);
@@ -858,7 +872,7 @@ impl RadialMenuController {
                     if win.get_active_submenu() == 3 {
                         win.set_active_submenu(-1);
                     } else {
-                        let (sat_items, span_deg) = build_tools_satellites();
+                        let (sat_items, span_deg) = build_tools_satellites(lang);
                         win.set_target_formats(ModelRc::from(Rc::new(VecModel::from(sat_items))));
                         win.set_sat_center_deg(180.0);
                         win.set_sat_span_deg(span_deg);
@@ -919,7 +933,14 @@ impl RadialMenuController {
         Ok(Self {
             window,
             current_format,
+            current_language,
         })
+    }
+
+    pub fn set_language(&self, lang: Language) {
+        *self.current_language.borrow_mut() = lang;
+        let s = Strings::new(lang);
+        self.window.set_open_folder_label(s.open_folder().into());
     }
 
     fn position_window_clamped(&self, x: i32, y: i32) {
@@ -963,32 +984,33 @@ impl RadialMenuController {
         };
         self.window.set_file_size(size_str.into());
 
+        let s = Strings::new(*self.current_language.borrow());
         let petals_def = vec![
             PetalDefinition {
                 id: "convert".to_string(),
-                title: "Dönüştür".to_string(),
-                subtitle: "Format".to_string(),
+                title: s.petal_convert_title().to_string(),
+                subtitle: s.petal_convert_sub().to_string(),
                 icon: ICON_CONVERT.to_string(),
                 enabled: true,
             },
             PetalDefinition {
                 id: "remove_bg".to_string(),
-                title: "Arka Plan".to_string(),
-                subtitle: "Şeffaf PNG".to_string(),
+                title: s.petal_bg_title().to_string(),
+                subtitle: s.petal_bg_sub().to_string(),
                 icon: ICON_REMOVE_BG.to_string(),
                 enabled: true,
             },
             PetalDefinition {
                 id: "resize".to_string(),
-                title: "Boyutlandır".to_string(),
-                subtitle: "Ölçekle".to_string(),
+                title: s.petal_resize_title().to_string(),
+                subtitle: s.petal_resize_sub().to_string(),
                 icon: ICON_RESIZE.to_string(),
                 enabled: true,
             },
             PetalDefinition {
                 id: "tools".to_string(),
-                title: "Araçlar".to_string(),
-                subtitle: "Kopyala · Düzenle".to_string(),
+                title: s.petal_tools_title().to_string(),
+                subtitle: s.petal_tools_sub().to_string(),
                 icon: ICON_TOOLS.to_string(),
                 enabled: true,
             },
