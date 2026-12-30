@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use crate::config::settings::AppSettings;
 use crate::files::file_context::FileContext;
@@ -7,6 +8,7 @@ pub struct AppStateData {
     pub settings: AppSettings,
     pub enabled: bool,
     pub active_file: Option<FileContext>,
+    pub last_output_path: Option<PathBuf>,
     pub is_menu_open: bool,
 }
 
@@ -16,6 +18,7 @@ impl Default for AppStateData {
             settings: AppSettings::default(),
             enabled: true,
             active_file: None,
+            last_output_path: None,
             is_menu_open: false,
         }
     }
@@ -34,6 +37,7 @@ impl AppState {
                 settings,
                 enabled,
                 active_file: None,
+                last_output_path: None,
                 is_menu_open: false,
             })),
         }
@@ -66,6 +70,7 @@ impl AppState {
     {
         let mut data = self.inner.lock().unwrap();
         update_fn(&mut data.settings);
+        data.enabled = data.settings.general.enabled;
     }
 
     pub fn set_active_file(&self, file: Option<FileContext>) {
@@ -76,6 +81,14 @@ impl AppState {
         self.inner.lock().unwrap().active_file.clone()
     }
 
+    pub fn set_last_output_path(&self, path: Option<PathBuf>) {
+        self.inner.lock().unwrap().last_output_path = path;
+    }
+
+    pub fn get_last_output_path(&self) -> Option<PathBuf> {
+        self.inner.lock().unwrap().last_output_path.clone()
+    }
+
     pub fn set_menu_open(&self, open: bool) {
         self.inner.lock().unwrap().is_menu_open = open;
     }
@@ -84,4 +97,3 @@ impl AppState {
         self.inner.lock().unwrap().is_menu_open
     }
 }
-

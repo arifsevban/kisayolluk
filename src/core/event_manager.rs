@@ -1,12 +1,14 @@
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use crate::config::settings::AppSettings;
+use crate::conversion::ResizePreset;
 use crate::files::file_type::SupportedImageFormat;
 use crate::files::resolver::FileResolverResult;
 
 #[derive(Debug, Clone)]
 pub enum AppEvent {
     MiddleClick { x: i32, y: i32 },
+    HotkeyTriggered,
     FileResolved {
         resolution: FileResolverResult,
         x: i32,
@@ -17,7 +19,13 @@ pub enum AppEvent {
     CloseMenu,
     ConvertRequested { target_format: SupportedImageFormat },
     RemoveBackgroundRequested,
+    ResizeRequested { preset: ResizePreset },
+    CopyImageRequested,
+    CopyPathRequested,
+    RotateCwRequested,
+    StripMetadataRequested,
     OpenFolder { path: PathBuf },
+    OpenLastOutputFolder,
     ShowToast { message: String, is_error: bool },
     SettingsUpdated(AppSettings),
     ExitApp,
@@ -61,4 +69,3 @@ impl EventManager {
         &self.receiver
     }
 }
-
