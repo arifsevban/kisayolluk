@@ -135,12 +135,14 @@ fn test_satellite_arc_petals_generation() {
     let formats = vec![
         SupportedImageFormat::Jpeg,
         SupportedImageFormat::Webp,
+        SupportedImageFormat::Ico,
+        SupportedImageFormat::Gif,
         SupportedImageFormat::Bmp,
         SupportedImageFormat::Tiff,
     ];
 
     let sats = create_satellite_petals(&formats, 220.0, 220.0, -std::f32::consts::FRAC_PI_2);
-    assert_eq!(sats.len(), 4);
+    assert_eq!(sats.len(), 6);
 
     for s in &sats {
         assert!(s.pos_x >= 0.0 && s.pos_x + s.size_w <= 440.0);
@@ -150,9 +152,19 @@ fn test_satellite_arc_petals_generation() {
         assert!(s.path_data.contains(" A "));
     }
 
-    assert_eq!(sats[0].id.as_str(), "jpg");
-    assert_eq!(sats[1].id.as_str(), "webp");
-    assert_eq!(sats[2].id.as_str(), "bmp");
-    assert_eq!(sats[3].id.as_str(), "tiff");
+    assert_eq!(sats[0].id.as_str(), "fmt:jpg");
+    assert_eq!(sats[1].id.as_str(), "fmt:webp");
+    assert_eq!(sats[2].id.as_str(), "fmt:ico");
+    assert_eq!(sats[3].id.as_str(), "fmt:gif");
+    assert_eq!(sats[4].id.as_str(), "fmt:bmp");
+    assert_eq!(sats[5].id.as_str(), "fmt:tiff");
+
+    // Verify bottom (+PI/2) and left (PI) satellite arcs also fit within 440x440
+    let bottom_sats = create_satellite_petals(&formats[..5], 220.0, 220.0, std::f32::consts::FRAC_PI_2);
+    let left_sats = create_satellite_petals(&formats[..4], 220.0, 220.0, std::f32::consts::PI);
+    for s in bottom_sats.iter().chain(left_sats.iter()) {
+        assert!(s.pos_x >= 0.0 && s.pos_x + s.size_w <= 440.0);
+        assert!(s.pos_y >= 0.0 && s.pos_y + s.size_h <= 440.0);
+    }
 }
 
