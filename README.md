@@ -1,52 +1,76 @@
 # Kısayolluk
 
-**Kısayolluk**, Windows 10/11 için Rust ve Slint ile geliştirilmiş, minimal ve hafif bir dairesel (radial) görsel işlem aracıdır. Masaüstü'nde veya Dosya Gezgini'nde seçili görseller üzerinde tek hareketle format dönüştürme, yapay zeka ile arka plan silme, boyutlandırma ve pano/düzenleme işlemleri yapmanızı sağlar.
+![Rust](https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white)
+![Slint](https://img.shields.io/badge/UI-Slint_1.18-2379F4?style=flat-square)
+![Platform](https://img.shields.io/badge/Platform-Windows_10%2F11-0078D4?style=flat-square&logo=windows&logoColor=white)
+![ONNX](https://img.shields.io/badge/Inference-tract--onnx-4B5563?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-6B7280?style=flat-square)
+
+A lightweight Windows radial menu utility for quick actions on selected image files in File Explorer or on the Desktop. Built with Rust and Slint using the software renderer to keep idle memory usage low.
 
 ---
 
-## Özellikler
-- **Minimal & Soft Arayüz** – Koyu mat tonlar, yumuşak kırmızımtrak vurgu (`#C2414B`), vektör ikonlar ve dosya bilgisi sunan merkez rozet.
-- **Esnek Açılış Kısayolları** – Masaüstü / Dosya Gezgini'nde **Orta Fare Tuşu** ile veya sistem genelinde **`Ctrl + Alt + Space`** (Ayarlar'dan özelleştirilebilir) ile menüyü açıp kapatabilirsiniz.
-- **Format Dönüştürme** – `PNG`, `JPG`, `WEBP`, `ICO` (otomatik ≤256×256 ölçeklemeli), `GIF`, `BMP` ve `TIFF` arasında anında dönüştürme.
-- **Yapay Zeka ile Arka Plan Silme** – Hafif `u2netp.onnx` (~4.4 MB) modeli ilk kullanımda otomatik indirilir; yalnızca işlem anında yüklenip hemen bellekten bırakılır (boşta 0 ek RAM).
-- **Hızlı Boyutlandırma** – `%75`, `%50`, `%25`, `1080p` ve `720p` ön ayarlarıyla Lanczos3 kalitesinde yeniden ölçekleme.
-- **Hızlı Araçlar** – Görseli doğrudan Windows panosuna kopyalama (`CF_DIB`), tam dosya yolunu kopyalama, `90°` saat yönünde döndürme ve EXIF/meta veri temizleme.
-- **DPI & Çoklu Monitör Uyumlu** – Yüksek DPI ölçeklemelerinde ve ekran kenarlarında menüyü çalışma alanı içinde tutar.
-- **Sistem Tepsisi & Ayarlar** – Sağ alt köşeden etkinleştirme, Windows ile başlatma, kısayol değiştirme, JPEG kalitesi ve çakışma stratejisi ayarları.
+## Tech Stack
+
+- **Rust** (2021 edition) — core application logic and multithreaded event loop
+- **Slint** (`1.18`) — radial menu and settings UI (`software` backend)
+- **Win32 API** (`windows` `0.62`) — `WH_MOUSE_LL` hook, global hotkeys, Shell/Explorer COM selection, `CF_DIB` clipboard, monitor bounds, system tray
+- **image** (`0.25`) — decoding, encoding, Lanczos3 resizing, rotation, and metadata stripping
+- **tract-onnx** (`0.23`) — pure-Rust ONNX inference for `u2netp.onnx` background removal
+- **serde / serde_json** — configuration persistence (`%APPDATA%\Kisayolluk\config.json`)
+- **winres** — embedded PE version info for Task Manager display
 
 ---
 
-## Kurulum ve Derleme
-1. **Gereksinimler**
-   - Windows 10 veya 11 (64-bit)
-   - Rust (stable) – https://rustup.rs
-2. **Derleme**
-   ```powershell
-   cargo build --release
-   ```
-   Çalıştırılabilir dosya `target\release\kisayolluk.exe` konumunda oluşur.
+## Features
+
+- **Triggers** — open the menu on a selected image using **Middle Click** or **`Ctrl + Alt + Space`** (customizable in Settings).
+- **Format Conversion** — convert between `PNG`, `JPG`, `WEBP`, `ICO` (auto-downscaled to max `256×256`), `GIF`, `BMP`, and `TIFF`.
+- **Background Removal** — removes backgrounds to `<name>_nobg.png` using `u2netp.onnx` (~4.4 MB). The model is downloaded to `%LOCALAPPDATA%\Kisayolluk\models\` on first use, loaded only for the duration of the operation, and dropped immediately afterward.
+- **Resize** — presets for `75%`, `50%`, `25%`, `1080p`, and `720p` using Lanczos3 filtering.
+- **Quick Tools** — copy image to clipboard (`CF_DIB`), copy full file path, rotate `90°` clockwise, or strip EXIF/metadata.
+- **Settings & Tray** — toggle enabled state, start with Windows, customize shortcuts, set JPEG quality, and choose file collision behavior (`AddSuffix`, `Overwrite`, `Skip`).
+- **Multi-monitor & DPI aware** — scales hit-test bounds and clamps the menu inside the active monitor's work area.
 
 ---
 
-## Kullanım
-1. Dosya Gezgini'nde veya Masaüstü'nde bir görseli **sol tık** ile seçin.
-2. **Orta fare tuşuna** basın veya **`Ctrl + Alt + Space`** kısayolunu kullanın.
-3. Dairesel menüden işlemi seçin:
-   - **Üst (`Dönüştür`)** → Hedef formatı seçin (`PNG`, `JPG`, `WEBP`, `ICO`, `GIF`, `BMP`, `TIFF`).
-   - **Sağ (`Arka Plan`)** → Şeffaf arka planlı `<dosya>_nobg.png` oluşturur.
-   - **Alt (`Boyutlandır`)** → Ölçek ön ayarını seçin (`%75`, `%50`, `%25`, `1080p`, `720p`).
-   - **Sol (`Araçlar`)** → Panoya görsel kopyala, dosya yolunu kopyala, `90°` döndür veya EXIF temizle.
-4. Menüyü kapatmak için dışına tıklayın, `Esc` tuşuna basın veya açılış kısayolunu tekrar kullanın.
+## Usage
+
+1. Select a single image file in File Explorer or on the Desktop.
+2. Press the **Middle Mouse Button** or **`Ctrl + Alt + Space`**.
+3. Pick an action from the wheel:
+   - **Top (`Dönüştür`)** — choose a target image format.
+   - **Right (`Arka Plan`)** — generate a transparent `<name>_nobg.png`.
+   - **Bottom (`Boyutlandır`)** — choose a resize preset.
+   - **Left (`Araçlar`)** — copy image, copy path, rotate `90°`, or strip metadata.
+4. Click outside the menu, press `Esc`, or trigger the shortcut again to close.
+
+Outputs are saved next to the source file (unless `default_output_dir` is set in `config.json`).
 
 ---
 
-## Testler
+## Build
+
+Requires Windows 10/11 (64-bit) and a stable Rust toolchain (`https://rustup.rs`).
+
+```powershell
+cargo build --release
+```
+
+The binary is written to `target\release\kisayolluk.exe`.
+
+---
+
+## Tests
+
 ```powershell
 cargo test
 ```
 
+The `test_bg_remover_inference` test runs automatically if `u2netp.onnx` is already cached locally; otherwise it skips without downloading.
+
 ---
 
-## Lisans
+## License
 
-[MIT License](LICENSE) — *Arif S.*
+[MIT](LICENSE) — Arif S.
