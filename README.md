@@ -1,68 +1,52 @@
 # Kısayolluk
 
-**Kısayolluk** is a tiny, Rust‑based Windows utility that opens a dark, middle‑click‑activated radial menu for file‑based actions. The menu scales automatically, uses the Slint UI framework, and runs with minimal RAM on Windows 10/11.
+**Kısayolluk**, Windows 10/11 için Rust ve Slint ile geliştirilmiş, minimal ve hafif bir dairesel (radial) görsel işlem aracıdır. Masaüstü'nde veya Dosya Gezgini'nde seçili görseller üzerinde tek hareketle format dönüştürme, yapay zeka ile arka plan silme, boyutlandırma ve pano/düzenleme işlemleri yapmanızı sağlar.
 
 ---
 
-## Features
-- **Middle‑click activation** – Open the radial menu with a single mouse‑wheel click on a selected file.
-- **Dynamic layout** – Menu slices are positioned symmetrically and automatically adjust when new actions are added.
-- **Low resource usage** – Small binary (~19 MB) and minimal RAM consumption.
-- **Built with Rust & Slint** – Fast, safe, and modern UI.
-- **Windows 10/11 support** – Uses native `WH_MOUSE_LL` hook and embedded WinRT resources for proper Task‑Manager identification.
-- **Preserves existing functionality** – All existing conversion and event‑handling logic remains unchanged.
+## Özellikler
+- **Minimal & Soft Arayüz** – Koyu mat tonlar, yumuşak kırmızımtrak vurgu (`#C2414B`), vektör ikonlar ve dosya bilgisi sunan merkez rozet.
+- **Esnek Açılış Kısayolları** – Masaüstü / Dosya Gezgini'nde **Orta Fare Tuşu** ile veya sistem genelinde **`Ctrl + Alt + Space`** (Ayarlar'dan özelleştirilebilir) ile menüyü açıp kapatabilirsiniz.
+- **Format Dönüştürme** – `PNG`, `JPG`, `WEBP`, `ICO` (otomatik ≤256×256 ölçeklemeli), `GIF`, `BMP` ve `TIFF` arasında anında dönüştürme.
+- **Yapay Zeka ile Arka Plan Silme** – Hafif `u2netp.onnx` (~4.4 MB) modeli ilk kullanımda otomatik indirilir; yalnızca işlem anında yüklenip hemen bellekten bırakılır (boşta 0 ek RAM).
+- **Hızlı Boyutlandırma** – `%75`, `%50`, `%25`, `1080p` ve `720p` ön ayarlarıyla Lanczos3 kalitesinde yeniden ölçekleme.
+- **Hızlı Araçlar** – Görseli doğrudan Windows panosuna kopyalama (`CF_DIB`), tam dosya yolunu kopyalama, `90°` saat yönünde döndürme ve EXIF/meta veri temizleme.
+- **DPI & Çoklu Monitör Uyumlu** – Yüksek DPI ölçeklemelerinde ve ekran kenarlarında menüyü çalışma alanı içinde tutar.
+- **Sistem Tepsisi & Ayarlar** – Sağ alt köşeden etkinleştirme, Windows ile başlatma, kısayol değiştirme, JPEG kalitesi ve çakışma stratejisi ayarları.
 
 ---
 
-## Installation
-1. **Prerequisites**
-   - Windows 10 or 11 (64‑bit).
-   - Rust toolchain (stable) – install via https://rustup.rs.
-2. **Clone the repository**
-   ```bash
-   git clone https://github.com/<your‑username>/Kısayolluk.git
-   cd Kısayolluk
-   ```
-3. **Build the release binary**
-   ```bash
+## Kurulum ve Derleme
+1. **Gereksinimler**
+   - Windows 10 veya 11 (64-bit)
+   - Rust (stable) – https://rustup.rs
+2. **Derleme**
+   ```powershell
    cargo build --release
    ```
-   The executable will be located at `target\release\kısayolluk.exe`.
+   Çalıştırılabilir dosya `target\release\kisayolluk.exe` konumunda oluşur.
 
 ---
 
-## Usage
-1. **Select a file** in Windows Explorer (or on the Desktop) with a normal left‑click.
-2. **Press the middle mouse button** (mouse wheel click). The radial menu appears centered on the cursor.
-3. **Hover** over a slice to highlight it (orange by default) and **click** to execute the associated action.
-4. **Close** the menu by clicking anywhere outside the ring or pressing `Esc`.
-
-> **Note:** The traditional `Ctrl + Right‑Click` shortcut has been removed; only middle‑click opens the menu.
-
----
-
-## Building & Development
-- The project uses the `winres` crate to embed Windows resource information (product name, description, etc.). This ensures the process shows up as **Kısayolluk** in Task Manager.
-- UI is defined with Slint (`*.slint` files) and compiled at build time.
-- Run the test suite:
-  ```bash
-  cargo test
-  ```
-- To modify the UI layout or add new menu actions, edit the relevant Slint files under `src/ui/` and update the event handling in `src/core/event_manager.rs`.
+## Kullanım
+1. Dosya Gezgini'nde veya Masaüstü'nde bir görseli **sol tık** ile seçin.
+2. **Orta fare tuşuna** basın veya **`Ctrl + Alt + Space`** kısayolunu kullanın.
+3. Dairesel menüden işlemi seçin:
+   - **Üst (`Dönüştür`)** → Hedef formatı seçin (`PNG`, `JPG`, `WEBP`, `ICO`, `GIF`, `BMP`, `TIFF`).
+   - **Sağ (`Arka Plan`)** → Şeffaf arka planlı `<dosya>_nobg.png` oluşturur.
+   - **Alt (`Boyutlandır`)** → Ölçek ön ayarını seçin (`%75`, `%50`, `%25`, `1080p`, `720p`).
+   - **Sol (`Araçlar`)** → Panoya görsel kopyala, dosya yolunu kopyala, `90°` döndür veya EXIF temizle.
+4. Menüyü kapatmak için dışına tıklayın, `Esc` tuşuna basın veya açılış kısayolunu tekrar kullanın.
 
 ---
 
-## Contributing
-Contributions are welcome! Please:
-1. Fork the repository.
-2. Create a feature branch.
-3. Ensure all tests pass (`cargo test`).
-4. Submit a pull request with a clear description of the changes.
+## Testler
+```powershell
+cargo test
+```
 
 ---
 
-## License
+## Lisans
 
-[MIT License](LICENSE).
-
- *Created by Arif S.*
+[MIT License](LICENSE) — *Arif S.*
