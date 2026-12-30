@@ -29,7 +29,7 @@ A lightweight Windows radial menu utility for quick actions on selected image fi
 - **Background Removal** — removes backgrounds to `<name>_nobg.png` using `u2netp.onnx` (~4.4 MB). The model is downloaded to `%LOCALAPPDATA%\Kisayolluk\models\` on first use, loaded only for the duration of the operation, and dropped immediately afterward.
 - **Resize** — presets for `75%`, `50%`, `25%`, `1080p`, and `720p` using Lanczos3 filtering.
 - **Quick Tools** — copy image to clipboard (`CF_DIB`), copy full file path, rotate `90°` clockwise, or strip EXIF/metadata.
-- **Settings & Tray** — toggle enabled state, start with Windows, customize shortcuts, set JPEG quality, and choose file collision behavior (`AddSuffix`, `Overwrite`, `Skip`).
+- **Settings & Tray** — switch language (`Turkish` / `English`), toggle enabled state, start with Windows, customize shortcuts, set JPEG quality, and choose file collision behavior (`AddSuffix`, `Overwrite`, `Skip`).
 - **Multi-monitor & DPI aware** — scales hit-test bounds and clamps the menu inside the active monitor's work area.
 
 ---
@@ -39,13 +39,13 @@ A lightweight Windows radial menu utility for quick actions on selected image fi
 1. Select a single image file in File Explorer or on the Desktop.
 2. Press the **Middle Mouse Button** or **`Ctrl + Alt + Space`**.
 3. Pick an action from the wheel:
-   - **Top (`Dönüştür`)** — choose a target image format.
-   - **Right (`Arka Plan`)** — generate a transparent `<name>_nobg.png`.
-   - **Bottom (`Boyutlandır`)** — choose a resize preset.
-   - **Left (`Araçlar`)** — copy image, copy path, rotate `90°`, or strip metadata.
+   - **Top (`Convert` / `Dönüştür`)** — choose a target image format.
+   - **Right (`Remove BG` / `Arka Plan`)** — generate a transparent `<name>_nobg.png`.
+   - **Bottom (`Resize` / `Boyutlandır`)** — choose a resize preset.
+   - **Left (`Tools` / `Araçlar`)** — copy image, copy path, rotate `90°`, or strip metadata.
 4. Click outside the menu, press `Esc`, or trigger the shortcut again to close.
 
-Outputs are saved next to the source file (unless `default_output_dir` is set in `config.json`).
+Outputs are saved next to the source file (unless `default_output_dir` is set in `config.json`). Language can be switched anytime from the tray icon → **Settings...** → **Language** (`Türkçe` / `English`).
 
 ---
 
