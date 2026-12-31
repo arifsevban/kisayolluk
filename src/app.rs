@@ -18,16 +18,15 @@ use crate::system::mouse::MouseManager;
 use crate::system::notifications::NotificationManager;
 use crate::system::startup::set_startup;
 use crate::system::tray::{SystemTray, TrayCommand};
+use crate::ui::about::AboutController;
 use crate::ui::radial_menu::RadialMenuController;
 use crate::ui::settings::SettingsController;
-
-const APP_NAME: &str = "Kısayolluk";
-const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub struct KisayollukApp {
     state: AppState,
     radial_ui: RadialMenuController,
     settings_ui: SettingsController,
+    about_ui: AboutController,
     mouse_mgr: MouseManager,
     keyboard_mgr: KeyboardManager,
     tray: Option<SystemTray>,
@@ -105,6 +104,9 @@ impl KisayollukApp {
         let settings_ui = SettingsController::new(event_sender.clone())
             .map_err(|e| format!("Settings UI başlatılamadı: {}", e))?;
 
+        let about_ui = AboutController::new()
+            .map_err(|e| format!("About UI başlatılamadı: {}", e))?;
+
         let mut mouse_mgr = MouseManager::new();
         let es_mouse = event_sender.clone();
         let (mouse_tx, mouse_rx) = std::sync::mpsc::channel();
@@ -150,6 +152,7 @@ impl KisayollukApp {
             state: app_state,
             radial_ui,
             settings_ui,
+            about_ui,
             mouse_mgr,
             keyboard_mgr,
             tray,
@@ -503,14 +506,7 @@ impl KisayollukApp {
             }
 
             AppEvent::ShowAbout => {
-                let s = Strings::new(self.state.get_settings().general.language);
-                self.radial_ui.show_toast(
-                    &s.about_message(APP_NAME, APP_VERSION),
-                    false,
-                    false,
-                    self.last_click_pos.0,
-                    self.last_click_pos.1,
-                );
+                self.about_ui.show(self.state.get_settings().general.language);
             }
 
             AppEvent::SettingsUpdated(new_settings) => {

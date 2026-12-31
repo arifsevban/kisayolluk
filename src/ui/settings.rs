@@ -7,22 +7,28 @@ use crate::config::settings::{AppSettings, CollisionStrategy, Language};
 use crate::core::event_manager::AppEvent;
 
 slint::slint! {
-    component SoftSwitch inherits Rectangle {
+    // Flat, neutral settings UI: no glow, no tinted borders, no accent fills.
+
+    component Divider inherits Rectangle {
+        height: 1px;
+        background: rgba(255, 255, 255, 0.07);
+    }
+
+    component SectionTitle inherits Text {
+        font-size: 11px;
+        font-weight: 600;
+        color: rgb(130, 133, 146);
+    }
+
+    component Row inherits Rectangle {
         in property <string> label;
         in property <string> description: "";
-        in-out property <bool> checked: false;
-
-        height: description != "" ? 42px : 32px;
+        height: description != "" ? 48px : 40px;
         background: transparent;
-
-        row-touch := TouchArea {
-            mouse-cursor: pointer;
-            clicked => { root.checked = !root.checked; }
-        }
 
         HorizontalLayout {
             alignment: space-between;
-            spacing: 12px;
+            spacing: 16px;
 
             VerticalLayout {
                 alignment: center;
@@ -30,68 +36,93 @@ slint::slint! {
 
                 Text {
                     text: root.label;
-                    font-size: 12.5px;
-                    font-weight: 500;
-                    color: rgb(235, 236, 241);
+                    font-size: 13px;
+                    color: rgb(225, 227, 233);
                 }
                 if root.description != "": Text {
                     text: root.description;
-                    font-size: 10px;
-                    color: rgb(138, 141, 154);
+                    font-size: 11px;
+                    color: rgb(124, 127, 140);
                 }
             }
 
             VerticalLayout {
                 alignment: center;
-                Rectangle {
-                    width: 38px;
-                    height: 21px;
-                    border-radius: 10.5px;
-                    background: root.checked
-                        ? rgb(194, 65, 75)
-                        : rgba(255, 255, 255, 0.10);
-                    border-width: 1px;
-                    border-color: root.checked
-                        ? rgba(235, 130, 138, 0.55)
-                        : rgba(255, 255, 255, 0.08);
-
-                    Rectangle {
-                        width: 15px;
-                        height: 15px;
-                        border-radius: 7.5px;
-                        y: 3px;
-                        x: root.checked ? 20px : 3px;
-                        background: rgb(248, 248, 250);
-                    }
-                }
+                @children
             }
         }
     }
 
-    component ShortcutChip inherits TouchArea {
-        in property <string> label;
-        in property <bool> active: false;
-        height: 26px;
+    component Toggle inherits Rectangle {
+        in-out property <bool> checked: false;
+        width: 34px;
+        height: 18px;
+        border-radius: 9px;
+        background: root.checked ? rgb(222, 224, 230) : rgb(56, 58, 67);
+
+        touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.checked = !root.checked; }
+        }
+
+        Rectangle {
+            width: 12px;
+            height: 12px;
+            border-radius: 6px;
+            y: 3px;
+            x: root.checked ? 19px : 3px;
+            background: root.checked ? rgb(28, 29, 35) : rgb(165, 168, 180);
+        }
+    }
+
+    component Segment inherits TouchArea {
+        in property <string> text;
+        in property <bool> selected: false;
         mouse-cursor: pointer;
 
         Rectangle {
-            border-radius: 13px;
+            border-radius: 5px;
+            background: root.selected
+                ? rgb(66, 68, 78)
+                : (root.has-hover ? rgb(44, 46, 54) : transparent);
+
+            Text {
+                text: root.text;
+                font-size: 12px;
+                color: root.selected ? rgb(240, 241, 245) : rgb(160, 163, 176);
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    component SegmentedBox inherits Rectangle {
+        height: 28px;
+        border-radius: 7px;
+        background: rgb(36, 37, 44);
+    }
+
+    component Chip inherits TouchArea {
+        in property <string> label;
+        in property <bool> active: false;
+        height: 24px;
+        mouse-cursor: pointer;
+
+        Rectangle {
+            border-radius: 5px;
             background: root.active
-                ? rgba(194, 65, 75, 0.28)
-                : (root.has-hover ? rgba(255, 255, 255, 0.09) : rgba(255, 255, 255, 0.04));
+                ? rgb(66, 68, 78)
+                : (root.has-hover ? rgb(44, 46, 54) : transparent);
             border-width: 1px;
-            border-color: root.active
-                ? rgba(224, 108, 117, 0.55)
-                : rgba(255, 255, 255, 0.08);
+            border-color: root.active ? rgb(66, 68, 78) : rgba(255, 255, 255, 0.10);
 
             HorizontalLayout {
-                padding-left: 10px;
-                padding-right: 10px;
+                padding-left: 9px;
+                padding-right: 9px;
                 Text {
                     text: root.label;
-                    font-size: 10.5px;
-                    font-weight: 500;
-                    color: root.active ? rgb(245, 170, 176) : rgb(188, 191, 202);
+                    font-size: 11px;
+                    color: root.active ? rgb(240, 241, 245) : rgb(160, 163, 176);
                     vertical-alignment: center;
                     horizontal-alignment: center;
                 }
@@ -99,11 +130,37 @@ slint::slint! {
         }
     }
 
+    component RoundButton inherits TouchArea {
+        in property <string> text;
+        in property <bool> primary: false;
+        height: 32px;
+        mouse-cursor: pointer;
+
+        Rectangle {
+            border-radius: 6px;
+            background: root.primary
+                ? (root.has-hover ? rgb(244, 245, 248) : rgb(228, 230, 236))
+                : (root.has-hover ? rgb(44, 46, 54) : transparent);
+            border-width: root.primary ? 0px : 1px;
+            border-color: rgba(255, 255, 255, 0.12);
+
+            Text {
+                text: root.text;
+                font-size: 12.5px;
+                font-weight: root.primary ? 600 : 400;
+                color: root.primary ? rgb(24, 25, 30) : rgb(205, 207, 215);
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+
     export component SettingsWindow inherits Window {
         title: root.is_en ? "Kısayolluk Settings" : "Kısayolluk Ayarları";
-        width: 460px;
-        height: 590px;
-        background: rgb(20, 21, 26);
+        icon: @image-url("../../assets/icon.png");
+        width: 440px;
+        height: 630px;
+        background: rgb(24, 25, 30);
 
         in-out property <bool> is_en: false;
         in-out property <bool> start_with_windows: false;
@@ -119,512 +176,210 @@ slint::slint! {
         callback cancel_clicked();
 
         VerticalLayout {
-            padding: 22px;
-            spacing: 14px;
+            padding-left: 24px;
+            padding-right: 24px;
+            padding-top: 20px;
+            padding-bottom: 20px;
+            spacing: 6px;
 
-            // Minimal Header
-            HorizontalLayout {
-                spacing: 12px;
-                Rectangle {
-                    width: 36px;
-                    height: 36px;
-                    border-radius: 11px;
-                    background: rgba(194, 65, 75, 0.18);
-                    border-width: 1px;
-                    border-color: rgba(224, 108, 117, 0.35);
-
-                    Path {
-                        width: 18px;
-                        height: 18px;
-                        x: 9px;
-                        y: 9px;
-                        viewbox-x: 0;
-                        viewbox-y: 0;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        commands: "M 5 7 L 19 7 M 5 12 L 19 12 M 5 17 L 19 17 M 9 5 L 9 9 M 15 10 L 15 14 M 11 15 L 11 19";
-                        fill: transparent;
-                        stroke: rgb(238, 138, 145);
-                        stroke-width: 1.8px;
-                        stroke-line-cap: round;
-                        stroke-line-join: round;
-                    }
-                }
-                VerticalLayout {
-                    alignment: center;
-                    spacing: 2px;
-                    Text {
-                        text: "Kısayolluk";
-                        font-size: 16px;
-                        font-weight: 700;
-                        color: rgb(242, 243, 246);
-                    }
-                    Text {
-                        text: root.is_en
-                            ? "Lightweight local radial image utility"
-                            : "Hafif, minimal ve yerel görsel işlem aracı";
-                        font-size: 11px;
-                        color: rgb(142, 145, 158);
-                    }
-                }
+            Text {
+                text: root.is_en ? "Settings" : "Ayarlar";
+                font-size: 17px;
+                font-weight: 600;
+                color: rgb(238, 239, 243);
             }
 
-            // Section 1: General
-            Rectangle {
-                background: rgb(28, 29, 35);
-                border-radius: 14px;
-                border-width: 1px;
-                border-color: rgba(255, 255, 255, 0.06);
+            Rectangle { height: 8px; }
 
-                VerticalLayout {
-                    padding: 14px;
-                    spacing: 8px;
+            // General
+            SectionTitle { text: root.is_en ? "General" : "Genel"; }
 
-                    Text {
-                        text: root.is_en ? "GENERAL" : "GENEL";
-                        font-size: 10px;
-                        font-weight: 700;
-                        letter-spacing: 0.8px;
-                        color: rgb(142, 145, 158);
-                    }
-
-                    // Language selector
+            Row {
+                label: root.is_en ? "Language" : "Dil";
+                SegmentedBox {
+                    width: 144px;
                     HorizontalLayout {
-                        alignment: space-between;
-                        spacing: 10px;
-
-                        Text {
-                            text: root.is_en ? "Language" : "Dil";
-                            font-size: 12.5px;
-                            font-weight: 500;
-                            color: rgb(235, 236, 241);
-                            vertical-alignment: center;
+                        padding: 2px;
+                        spacing: 2px;
+                        Segment {
+                            text: "Türkçe";
+                            selected: !root.is_en;
+                            clicked => { root.is_en = false; }
                         }
-
-                        Rectangle {
-                            width: 148px;
-                            height: 28px;
-                            border-radius: 9px;
-                            background: rgb(20, 21, 26);
-                            border-width: 1px;
-                            border-color: rgba(255, 255, 255, 0.06);
-
-                            HorizontalLayout {
-                                padding: 3px;
-                                spacing: 3px;
-
-                                lang-tr := TouchArea {
-                                    mouse-cursor: pointer;
-                                    clicked => { root.is_en = false; }
-                                    Rectangle {
-                                        border-radius: 6px;
-                                        background: !root.is_en
-                                            ? rgb(194, 65, 75)
-                                            : (lang-tr.has-hover ? rgba(255, 255, 255, 0.06) : transparent);
-                                        Text {
-                                            text: "Türkçe";
-                                            font-size: 10.5px;
-                                            font-weight: !root.is_en ? 600 : 400;
-                                            color: !root.is_en ? rgb(255, 248, 249) : rgb(168, 171, 184);
-                                            horizontal-alignment: center;
-                                            vertical-alignment: center;
-                                        }
-                                    }
-                                }
-
-                                lang-en := TouchArea {
-                                    mouse-cursor: pointer;
-                                    clicked => { root.is_en = true; }
-                                    Rectangle {
-                                        border-radius: 6px;
-                                        background: root.is_en
-                                            ? rgb(194, 65, 75)
-                                            : (lang-en.has-hover ? rgba(255, 255, 255, 0.06) : transparent);
-                                        Text {
-                                            text: "English";
-                                            font-size: 10.5px;
-                                            font-weight: root.is_en ? 600 : 400;
-                                            color: root.is_en ? rgb(255, 248, 249) : rgb(168, 171, 184);
-                                            horizontal-alignment: center;
-                                            vertical-alignment: center;
-                                        }
-                                    }
-                                }
-                            }
+                        Segment {
+                            text: "English";
+                            selected: root.is_en;
+                            clicked => { root.is_en = true; }
                         }
-                    }
-
-                    SoftSwitch {
-                        label: root.is_en ? "Enable Kısayolluk" : "Kısayolluk Etkin";
-                        checked <=> root.app_enabled;
-                    }
-
-                    SoftSwitch {
-                        label: root.is_en ? "Start with Windows" : "Windows ile Başlat";
-                        checked <=> root.start_with_windows;
-                    }
-
-                    SoftSwitch {
-                        label: root.is_en ? "Show Tray Icon" : "Sistem Tepsisi Simgesi";
-                        checked <=> root.show_tray_icon;
                     }
                 }
             }
+            Row {
+                label: root.is_en ? "Enabled" : "Etkin";
+                Toggle { checked <=> root.app_enabled; }
+            }
+            Row {
+                label: root.is_en ? "Start with Windows" : "Windows ile başlat";
+                Toggle { checked <=> root.start_with_windows; }
+            }
+            Row {
+                label: root.is_en ? "Show tray icon" : "Tepsi simgesini göster";
+                Toggle { checked <=> root.show_tray_icon; }
+            }
 
-            // Section 2: Trigger Shortcut
-            Rectangle {
-                background: rgb(28, 29, 35);
-                border-radius: 14px;
-                border-width: 1px;
-                border-color: rgba(255, 255, 255, 0.06);
+            Divider {}
 
-                VerticalLayout {
-                    padding: 14px;
+            // Shortcuts
+            SectionTitle { text: root.is_en ? "Shortcuts" : "Kısayollar"; }
+
+            Row {
+                label: root.is_en ? "Middle click" : "Orta tuş";
+                description: root.is_en
+                    ? "Open on a selected file in Explorer or Desktop"
+                    : "Gezgin veya Masaüstü'nde seçili dosyada aç";
+                Toggle { checked <=> root.middle_click_enabled; }
+            }
+            Row {
+                label: root.is_en ? "Keyboard shortcut" : "Klavye kısayolu";
+                Rectangle {
+                    width: 150px;
+                    height: 28px;
+                    border-radius: 6px;
+                    background: rgb(36, 37, 44);
+                    border-width: 1px;
+                    border-color: shortcut-input.has-focus
+                        ? rgba(255, 255, 255, 0.35)
+                        : rgba(255, 255, 255, 0.08);
+
+                    shortcut-input := TextInput {
+                        x: 9px;
+                        width: parent.width - 18px;
+                        height: parent.height;
+                        text <=> root.global_shortcut;
+                        font-size: 12px;
+                        color: rgb(232, 234, 240);
+                        vertical-alignment: center;
+                        single-line: true;
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: end;
+                Chip {
+                    label: "Ctrl+Alt+Space";
+                    active: root.global_shortcut == "Ctrl+Alt+Space";
+                    clicked => { root.global_shortcut = "Ctrl+Alt+Space"; }
+                }
+                Chip {
+                    label: "Alt+K";
+                    active: root.global_shortcut == "Alt+K";
+                    clicked => { root.global_shortcut = "Alt+K"; }
+                }
+                Chip {
+                    label: "Ctrl+Shift+Q";
+                    active: root.global_shortcut == "Ctrl+Shift+Q";
+                    clicked => { root.global_shortcut = "Ctrl+Shift+Q"; }
+                }
+            }
+
+            Divider {}
+
+            // Output
+            SectionTitle { text: root.is_en ? "Output" : "Çıktı"; }
+
+            Row {
+                label: root.is_en ? "JPEG quality" : "JPEG kalitesi";
+                HorizontalLayout {
                     spacing: 10px;
 
-                    Text {
-                        text: root.is_en ? "TRIGGER SHORTCUT" : "MENÜ AÇILIŞ KISAYOLU";
-                        font-size: 10px;
-                        font-weight: 700;
-                        letter-spacing: 0.8px;
-                        color: rgb(142, 145, 158);
-                    }
+                    Rectangle {
+                        width: 120px;
+                        height: 20px;
+                        background: transparent;
 
-                    SoftSwitch {
-                        label: root.is_en ? "Open with Middle Click" : "Orta Fare Tuşu ile Aç";
-                        description: root.is_en
-                            ? "On selected file in Explorer or Desktop"
-                            : "Masaüstü ve Dosya Gezgini'nde seçili dosyada";
-                        checked <=> root.middle_click_enabled;
-                    }
-
-                    HorizontalLayout {
-                        spacing: 10px;
-                        alignment: space-between;
-
-                        Text {
-                            text: root.is_en ? "Keyboard Shortcut" : "Klavye Kısayolu";
-                            font-size: 12.5px;
-                            font-weight: 500;
-                            color: rgb(235, 236, 241);
-                            vertical-alignment: center;
+                        q-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            moved => {
+                                if (self.pressed) {
+                                    let ratio = Math.clamp((self.mouse-x / 1px) / 120.0, 0.0, 1.0);
+                                    root.jpeg_quality = Math.round(10.0 + ratio * 90.0);
+                                }
+                            }
+                            clicked => {
+                                let ratio = Math.clamp((self.mouse-x / 1px) / 120.0, 0.0, 1.0);
+                                root.jpeg_quality = Math.round(10.0 + ratio * 90.0);
+                            }
                         }
 
                         Rectangle {
-                            width: 172px;
-                            height: 30px;
-                            border-radius: 9px;
-                            background: rgb(20, 21, 26);
-                            border-width: 1px;
-                            border-color: shortcut-input.has-focus
-                                ? rgba(224, 108, 117, 0.65)
-                                : rgba(255, 255, 255, 0.10);
-
-                            shortcut-input := TextInput {
-                                x: 10px;
-                                width: parent.width - 20px;
-                                height: parent.height;
-                                text <=> root.global_shortcut;
-                                font-size: 12px;
-                                color: rgb(238, 239, 244);
-                                vertical-alignment: center;
-                                single-line: true;
-                            }
-                        }
-                    }
-
-                    HorizontalLayout {
-                        spacing: 6px;
-                        alignment: end;
-
-                        ShortcutChip {
-                            label: "Ctrl+Alt+Space";
-                            active: root.global_shortcut == "Ctrl+Alt+Space";
-                            clicked => { root.global_shortcut = "Ctrl+Alt+Space"; }
-                        }
-                        ShortcutChip {
-                            label: "Alt+K";
-                            active: root.global_shortcut == "Alt+K";
-                            clicked => { root.global_shortcut = "Alt+K"; }
-                        }
-                        ShortcutChip {
-                            label: "Ctrl+Shift+Q";
-                            active: root.global_shortcut == "Ctrl+Shift+Q";
-                            clicked => { root.global_shortcut = "Ctrl+Shift+Q"; }
-                        }
-                    }
-                }
-            }
-
-            // Section 3: Image Processing
-            Rectangle {
-                background: rgb(28, 29, 35);
-                border-radius: 14px;
-                border-width: 1px;
-                border-color: rgba(255, 255, 255, 0.06);
-
-                VerticalLayout {
-                    padding: 14px;
-                    spacing: 12px;
-
-                    Text {
-                        text: root.is_en ? "IMAGE ACTIONS" : "GÖRSEL İŞLEMLER";
-                        font-size: 10px;
-                        font-weight: 700;
-                        letter-spacing: 0.8px;
-                        color: rgb(142, 145, 158);
-                    }
-
-                    // JPEG Quality Control
-                    HorizontalLayout {
-                        alignment: space-between;
-                        spacing: 10px;
-
-                        Text {
-                            text: root.is_en ? "JPEG Quality" : "JPEG Kalitesi";
-                            font-size: 12.5px;
-                            font-weight: 500;
-                            color: rgb(235, 236, 241);
-                            vertical-alignment: center;
-                        }
-
-                        HorizontalLayout {
-                            spacing: 8px;
-                            alignment: end;
-
-                            minus-touch := TouchArea {
-                                width: 24px;
-                                height: 24px;
-                                mouse-cursor: pointer;
-                                clicked => {
-                                    root.jpeg_quality = Math.max(10, root.jpeg_quality - 5);
-                                }
-                                Rectangle {
-                                    border-radius: 7px;
-                                    background: minus-touch.has-hover
-                                        ? rgba(255, 255, 255, 0.12)
-                                        : rgba(255, 255, 255, 0.06);
-                                    Text {
-                                        text: "−";
-                                        font-size: 13px;
-                                        color: rgb(228, 230, 236);
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
-                                }
-                            }
+                            y: 8px;
+                            width: 100%;
+                            height: 4px;
+                            border-radius: 2px;
+                            background: rgb(56, 58, 67);
 
                             Rectangle {
-                                width: 112px;
-                                height: 24px;
-                                background: transparent;
-
-                                q-touch := TouchArea {
-                                    mouse-cursor: pointer;
-                                    moved => {
-                                        if (self.pressed) {
-                                            let ratio = Math.clamp((self.mouse-x / 1px) / 112.0, 0.0, 1.0);
-                                            root.jpeg_quality = Math.round(10.0 + ratio * 90.0);
-                                        }
-                                    }
-                                    clicked => {
-                                        let ratio = Math.clamp((self.mouse-x / 1px) / 112.0, 0.0, 1.0);
-                                        root.jpeg_quality = Math.round(10.0 + ratio * 90.0);
-                                    }
-                                }
-
-                                Rectangle {
-                                    y: 9px;
-                                    width: 100%;
-                                    height: 6px;
-                                    border-radius: 3px;
-                                    background: rgba(255, 255, 255, 0.09);
-
-                                    Rectangle {
-                                        width: parent.width * ((root.jpeg_quality - 10) / 90.0);
-                                        height: 100%;
-                                        border-radius: 3px;
-                                        background: rgb(194, 65, 75);
-                                    }
-                                }
-                            }
-
-                            plus-touch := TouchArea {
-                                width: 24px;
-                                height: 24px;
-                                mouse-cursor: pointer;
-                                clicked => {
-                                    root.jpeg_quality = Math.min(100, root.jpeg_quality + 5);
-                                }
-                                Rectangle {
-                                    border-radius: 7px;
-                                    background: plus-touch.has-hover
-                                        ? rgba(255, 255, 255, 0.12)
-                                        : rgba(255, 255, 255, 0.06);
-                                    Text {
-                                        text: "+";
-                                        font-size: 13px;
-                                        color: rgb(228, 230, 236);
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
-                                }
-                            }
-
-                            Text {
-                                text: root.is_en
-                                    ? root.jpeg_quality + "%"
-                                    : "%" + root.jpeg_quality;
-                                width: 34px;
-                                font-size: 12px;
-                                font-weight: 600;
-                                color: rgb(238, 150, 156);
-                                vertical-alignment: center;
-                                horizontal-alignment: right;
+                                width: parent.width * ((root.jpeg_quality - 10) / 90.0);
+                                height: 100%;
+                                border-radius: 2px;
+                                background: rgb(205, 207, 215);
                             }
                         }
                     }
 
-                    // Collision Strategy Segmented Control
+                    Text {
+                        text: root.is_en ? root.jpeg_quality + "%" : "%" + root.jpeg_quality;
+                        width: 36px;
+                        font-size: 12.5px;
+                        color: rgb(205, 207, 215);
+                        vertical-alignment: center;
+                        horizontal-alignment: right;
+                    }
+                }
+            }
+            Row {
+                label: root.is_en ? "If file exists" : "Dosya varsa";
+                SegmentedBox {
+                    width: 224px;
                     HorizontalLayout {
-                        alignment: space-between;
-                        spacing: 10px;
-
-                        Text {
-                            text: root.is_en ? "If File Exists" : "Çakışma Durumu";
-                            font-size: 12.5px;
-                            font-weight: 500;
-                            color: rgb(235, 236, 241);
-                            vertical-alignment: center;
+                        padding: 2px;
+                        spacing: 2px;
+                        Segment {
+                            text: root.is_en ? "Number" : "Numarala";
+                            selected: root.collision_index == 0;
+                            clicked => { root.collision_index = 0; }
                         }
-
-                        Rectangle {
-                            height: 30px;
-                            width: 244px;
-                            border-radius: 10px;
-                            background: rgb(20, 21, 26);
-                            border-width: 1px;
-                            border-color: rgba(255, 255, 255, 0.06);
-
-                            HorizontalLayout {
-                                padding: 3px;
-                                spacing: 3px;
-
-                                seg0 := TouchArea {
-                                    mouse-cursor: pointer;
-                                    clicked => { root.collision_index = 0; }
-                                    Rectangle {
-                                        border-radius: 7px;
-                                        background: root.collision_index == 0
-                                            ? rgb(194, 65, 75)
-                                            : (seg0.has-hover ? rgba(255, 255, 255, 0.06) : transparent);
-                                        Text {
-                                            text: root.is_en ? "Suffix" : "Numaralandır";
-                                            font-size: 10.5px;
-                                            font-weight: root.collision_index == 0 ? 600 : 400;
-                                            color: root.collision_index == 0 ? rgb(255, 248, 249) : rgb(168, 171, 184);
-                                            horizontal-alignment: center;
-                                            vertical-alignment: center;
-                                        }
-                                    }
-                                }
-
-                                seg1 := TouchArea {
-                                    mouse-cursor: pointer;
-                                    clicked => { root.collision_index = 1; }
-                                    Rectangle {
-                                        border-radius: 7px;
-                                        background: root.collision_index == 1
-                                            ? rgb(194, 65, 75)
-                                            : (seg1.has-hover ? rgba(255, 255, 255, 0.06) : transparent);
-                                        Text {
-                                            text: root.is_en ? "Overwrite" : "Üzerine Yaz";
-                                            font-size: 10.5px;
-                                            font-weight: root.collision_index == 1 ? 600 : 400;
-                                            color: root.collision_index == 1 ? rgb(255, 248, 249) : rgb(168, 171, 184);
-                                            horizontal-alignment: center;
-                                            vertical-alignment: center;
-                                        }
-                                    }
-                                }
-
-                                seg2 := TouchArea {
-                                    mouse-cursor: pointer;
-                                    clicked => { root.collision_index = 2; }
-                                    Rectangle {
-                                        border-radius: 7px;
-                                        background: root.collision_index == 2
-                                            ? rgb(194, 65, 75)
-                                            : (seg2.has-hover ? rgba(255, 255, 255, 0.06) : transparent);
-                                        Text {
-                                            text: root.is_en ? "Skip" : "Atla";
-                                            font-size: 10.5px;
-                                            font-weight: root.collision_index == 2 ? 600 : 400;
-                                            color: root.collision_index == 2 ? rgb(255, 248, 249) : rgb(168, 171, 184);
-                                            horizontal-alignment: center;
-                                            vertical-alignment: center;
-                                        }
-                                    }
-                                }
-                            }
+                        Segment {
+                            text: root.is_en ? "Replace" : "Değiştir";
+                            selected: root.collision_index == 1;
+                            clicked => { root.collision_index = 1; }
+                        }
+                        Segment {
+                            text: root.is_en ? "Skip" : "Atla";
+                            selected: root.collision_index == 2;
+                            clicked => { root.collision_index = 2; }
                         }
                     }
                 }
             }
 
-            // Bottom Action Bar
+            Rectangle { vertical-stretch: 1; }
+
             HorizontalLayout {
                 alignment: end;
-                spacing: 10px;
+                spacing: 8px;
 
-                cancel-btn := TouchArea {
-                    width: 86px;
-                    height: 34px;
-                    mouse-cursor: pointer;
+                RoundButton {
+                    width: 80px;
+                    text: root.is_en ? "Cancel" : "Vazgeç";
                     clicked => { root.cancel_clicked(); }
-
-                    Rectangle {
-                        border-radius: 10px;
-                        background: cancel-btn.has-hover
-                            ? rgba(255, 255, 255, 0.09)
-                            : rgba(255, 255, 255, 0.04);
-                        border-width: 1px;
-                        border-color: rgba(255, 255, 255, 0.08);
-
-                        Text {
-                            text: root.is_en ? "Cancel" : "Vazgeç";
-                            font-size: 12px;
-                            font-weight: 500;
-                            color: rgb(206, 209, 220);
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
-                    }
                 }
-
-                save-btn := TouchArea {
-                    width: 132px;
-                    height: 34px;
-                    mouse-cursor: pointer;
+                RoundButton {
+                    width: 92px;
+                    primary: true;
+                    text: root.is_en ? "Save" : "Kaydet";
                     clicked => { root.save_clicked(); }
-
-                    Rectangle {
-                        border-radius: 10px;
-                        background: save-btn.has-hover
-                            ? rgb(208, 76, 86)
-                            : rgb(194, 65, 75);
-                        border-width: 1px;
-                        border-color: rgba(235, 130, 138, 0.45);
-
-                        Text {
-                            text: root.is_en ? "Save & Apply" : "Kaydet ve Uygula";
-                            font-size: 12px;
-                            font-weight: 600;
-                            color: rgb(255, 248, 249);
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
-                    }
                 }
             }
         }

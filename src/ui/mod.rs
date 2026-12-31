@@ -1,6 +1,7 @@
 pub mod radial_menu;
 pub mod conversion_menu;
 pub mod settings;
+pub mod about;
 pub mod notifications;
 
 pub use radial_menu::RadialMenuController;
