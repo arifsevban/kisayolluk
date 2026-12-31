@@ -21,6 +21,10 @@
 
 Kısayolluk runs quietly in the Windows system tray and opens a minimal radial menu over selected image files in File Explorer or on the Desktop. It uses Slint's software renderer so idle memory usage stays low.
 
+<p align="center">
+  <img src="assets/radial_menu.png" alt="Kısayolluk radial menu" width="360" />
+</p>
+
 ## Download
 
 Get the latest `kisayolluk.exe` or `kisayolluk-windows-x64.zip` from [Releases](https://github.com/arifsevban/kisayolluk/releases) and run it directly — no installer required. Once started, its icon appears in the Windows system tray (bottom-right `^` overflow menu).
