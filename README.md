@@ -49,6 +49,12 @@ Outputs are saved next to the source file (unless `default_output_dir` is set in
 
 ---
 
+## Download
+
+Grab the latest `kisayolluk.exe` (or `kisayolluk-windows-x64.zip`) from the [Releases](https://github.com/arifsevban/kisayolluk/releases) page and run it directly — no installer required. The icon appears in the Windows system tray (bottom-right overflow menu `^`).
+
+---
+
 ## Build
 
 Requires Windows 10/11 (64-bit) and a stable Rust toolchain (`https://rustup.rs`).

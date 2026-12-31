@@ -7,6 +7,9 @@ fn main() {
         res.set("InternalName", "kisayolluk.exe");
         res.set("CompanyName", "Kısayolluk");
         res.set("LegalCopyright", "Kısayolluk");
+        if std::path::Path::new("assets/icon.ico").exists() {
+            res.set_icon("assets/icon.ico");
+        }
         // 0x0000 represents Language Neutral, which Windows Task Manager uses across all system languages
         res.set_language(0x0000);
         if let Err(e) = res.compile() {

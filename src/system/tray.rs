@@ -17,6 +17,60 @@ const ID_TRAY_EXIT: usize = 1004;
 static TRAY_ENABLED: AtomicBool = AtomicBool::new(true);
 // 0 = Turkish, 1 = English
 static TRAY_LANG: AtomicU8 = AtomicU8::new(0);
+static TASKBAR_CREATED_MSG: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+unsafe fn load_app_icon(hinstance: HINSTANCE) -> HICON {
+    // Icon resource ID 1 is embedded by `winres` from assets/icon.ico
+    let small_cx = GetSystemMetrics(SM_CXSMICON);
+    let small_cy = GetSystemMetrics(SM_CYSMICON);
+    if let Ok(handle) = LoadImageW(
+        Some(hinstance),
+        PCWSTR(1 as *const u16),
+        IMAGE_ICON,
+        small_cx,
+        small_cy,
+        LR_SHARED,
+    ) {
+        let hicon = HICON(handle.0);
+        if !hicon.is_invalid() && !hicon.0.is_null() {
+            return hicon;
+        }
+    }
+
+    if let Ok(hicon) = LoadIconW(Some(hinstance), PCWSTR(1 as *const u16)) {
+        if !hicon.is_invalid() && !hicon.0.is_null() {
+            return hicon;
+        }
+    }
+
+    LoadIconW(None, IDI_APPLICATION)
+        .or_else(|_| LoadIconW(None, IDI_ASTERISK))
+        .unwrap_or(HICON(std::ptr::null_mut()))
+}
+
+unsafe fn build_notify_icon_data(hwnd: HWND, icon: HICON) -> NOTIFYICONDATAW {
+    let mut tip = [0u16; 128];
+    let tip_str = "Kısayolluk";
+    for (i, c) in tip_str.encode_utf16().enumerate().take(127) {
+        tip[i] = c;
+    }
+
+    let mut flags = NIF_MESSAGE | NIF_TIP;
+    if !icon.is_invalid() && !icon.0.is_null() {
+        flags |= NIF_ICON;
+    }
+
+    NOTIFYICONDATAW {
+        cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
+        hWnd: hwnd,
+        uID: 1,
+        uFlags: flags,
+        uCallbackMessage: WM_TRAY_CALLBACK,
+        hIcon: icon,
+        szTip: tip,
+        ..Default::default()
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayCommand {
@@ -79,31 +133,13 @@ impl SystemTray {
             let sender_ptr = Box::into_raw(sender_boxed);
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, sender_ptr as isize);
 
-            // Create Tray Icon
-            let icon = LoadIconW(None, IDI_APPLICATION)
-                .or_else(|_| LoadIconW(None, IDI_ASTERISK))
-                .unwrap_or(HICON(std::ptr::null_mut()));
-            let mut tip = [0u16; 128];
-            let tip_str = "Kısayolluk - Radyal İşlem Aracı";
-            for (i, c) in tip_str.encode_utf16().enumerate().take(127) {
-                tip[i] = c;
-            }
+            // Register TaskbarCreated message so icon is re-added if Explorer restarts
+            let tb_msg = RegisterWindowMessageW(w!("TaskbarCreated"));
+            TASKBAR_CREATED_MSG.store(tb_msg, Ordering::SeqCst);
 
-            let mut flags = NIF_MESSAGE | NIF_TIP;
-            if !icon.is_invalid() && !icon.0.is_null() {
-                flags |= NIF_ICON;
-            }
-
-            let nid = NOTIFYICONDATAW {
-                cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
-                hWnd: hwnd,
-                uID: 1,
-                uFlags: flags,
-                uCallbackMessage: WM_TRAY_CALLBACK,
-                hIcon: icon,
-                szTip: tip,
-                ..Default::default()
-            };
+            // Create Tray Icon using embedded executable resource (assets/icon.ico)
+            let icon = load_app_icon(hinstance_cast);
+            let nid = build_notify_icon_data(hwnd, icon);
 
             let mut added = false;
             for _ in 0..5 {
@@ -225,7 +261,18 @@ unsafe extern "system" fn tray_wnd_proc(
             PostQuitMessage(0);
             LRESULT(0)
         }
-        _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+        _ => {
+            let tb_msg = TASKBAR_CREATED_MSG.load(Ordering::SeqCst);
+            if tb_msg != 0 && msg == tb_msg {
+                let hinstance = windows::Win32::System::LibraryLoader::GetModuleHandleW(PCWSTR::null())
+                    .unwrap_or_default();
+                let icon = load_app_icon(HINSTANCE(hinstance.0));
+                let nid = build_notify_icon_data(hwnd, icon);
+                let _ = Shell_NotifyIconW(NIM_ADD, &nid);
+                return LRESULT(0);
+            }
+            DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
     }
 }
 
