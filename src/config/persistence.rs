@@ -43,8 +43,8 @@ pub fn save_settings(settings: &AppSettings) -> Result<(), std::io::Error> {
         fs::create_dir_all(&dir)?;
     }
     let path = get_config_file_path();
-    let json = serde_json::to_string_pretty(settings)
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))?;
+    let json =
+        serde_json::to_string_pretty(settings).map_err(|e| std::io::Error::other(e.to_string()))?;
     fs::write(path, json)?;
     Ok(())
 }

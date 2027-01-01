@@ -237,7 +237,7 @@ unsafe extern "system" fn tray_wnd_proc(
             LRESULT(0)
         }
         WM_COMMAND => {
-            let id = (wparam.0 & 0xffff);
+            let id = wparam.0 & 0xffff;
             let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Sender<TrayCommand>;
             if !ptr.is_null() {
                 let sender = &*ptr;

@@ -21,7 +21,7 @@ fn get_window_class(hwnd: HWND) -> String {
 
 fn get_root_window(hwnd: HWND) -> HWND {
     let root = unsafe { GetAncestor(hwnd, GA_ROOT) };
-    if root.0 != std::ptr::null_mut() {
+    if !root.0.is_null() {
         root
     } else {
         hwnd
