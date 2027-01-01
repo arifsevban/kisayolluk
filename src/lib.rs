@@ -1,3 +1,5 @@
+#![allow(deprecated, clippy::new_without_default, clippy::derivable_impls)]
+
 pub mod app;
 pub mod config;
 pub mod conversion;

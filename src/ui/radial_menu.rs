@@ -631,11 +631,11 @@ pub fn create_daisy_petals(
             let py = (label_cy - content_size / 2.0).round();
 
             let deg = mid_angle.to_degrees().rem_euclid(360.0);
-            let arrow = if (deg >= 225.0 && deg < 315.0) || deg == 270.0 {
+            let arrow = if (225.0..315.0).contains(&deg) {
                 "▲"
             } else if deg >= 315.0 || deg < 45.0 {
                 "▶"
-            } else if deg >= 45.0 && deg < 135.0 {
+            } else if (45.0..135.0).contains(&deg) {
                 "▼"
             } else {
                 "◀"

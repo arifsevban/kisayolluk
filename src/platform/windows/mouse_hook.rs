@@ -233,6 +233,10 @@ unsafe fn is_shift_pressed() -> bool {
     (GetAsyncKeyState(VK_SHIFT.0 as i32) as u16 & 0x8000) != 0
 }
 
+/// Returns true if `pt` targets the Desktop or (with Shift held) File Explorer.
+///
+/// # Safety
+/// Calls Win32 window-query APIs that require a valid screen-space `POINT`.
 #[inline]
 pub unsafe fn is_desktop_or_explorer_point(pt: POINT) -> bool {
     let hwnd = WindowFromPoint(pt);

@@ -25,7 +25,7 @@ unsafe fn load_app_icon(hinstance: HINSTANCE) -> HICON {
     let small_cy = GetSystemMetrics(SM_CYSMICON);
     if let Ok(handle) = LoadImageW(
         Some(hinstance),
-        PCWSTR(1 as *const u16),
+        PCWSTR(std::ptr::dangling::<u16>()),
         IMAGE_ICON,
         small_cx,
         small_cy,
@@ -37,7 +37,7 @@ unsafe fn load_app_icon(hinstance: HINSTANCE) -> HICON {
         }
     }
 
-    if let Ok(hicon) = LoadIconW(Some(hinstance), PCWSTR(1 as *const u16)) {
+    if let Ok(hicon) = LoadIconW(Some(hinstance), PCWSTR(std::ptr::dangling::<u16>())) {
         if !hicon.is_invalid() && !hicon.0.is_null() {
             return hicon;
         }
@@ -237,7 +237,7 @@ unsafe extern "system" fn tray_wnd_proc(
             LRESULT(0)
         }
         WM_COMMAND => {
-            let id = (wparam.0 & 0xffff) as usize;
+            let id = (wparam.0 & 0xffff);
             let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Sender<TrayCommand>;
             if !ptr.is_null() {
                 let sender = &*ptr;
