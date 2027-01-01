@@ -1,10 +1,10 @@
+use crate::config::settings::AppSettings;
+use crate::files::file_type::SupportedImageFormat;
+use image::imageops::FilterType;
+use image::{ColorType, DynamicImage, GenericImageView, ImageFormat, Rgb, RgbImage};
 use std::fs::File;
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
-use image::imageops::FilterType;
-use image::{ColorType, DynamicImage, GenericImageView, ImageFormat, Rgb, RgbImage};
-use crate::config::settings::AppSettings;
-use crate::files::file_type::SupportedImageFormat;
 
 pub struct ImageConverter;
 
@@ -15,7 +15,12 @@ impl ImageConverter {
             .with_guessed_format()
             .map_err(|e| format!("Görsel formatı okunamadı: {}", e))?
             .decode()
-            .map_err(|e| format!("Görsel çözümlenemedi (bozuk dosya veya desteklenmeyen alt format): {}", e))
+            .map_err(|e| {
+                format!(
+                    "Görsel çözümlenemedi (bozuk dosya veya desteklenmeyen alt format): {}",
+                    e
+                )
+            })
     }
 
     pub fn convert(
@@ -34,15 +39,17 @@ impl ImageConverter {
         target_format: SupportedImageFormat,
         settings: &AppSettings,
     ) -> Result<PathBuf, String> {
-        let file = File::create(target_path)
-            .map_err(|e| format!("Hedef dosya oluşturulamadı: {}", e))?;
+        let file =
+            File::create(target_path).map_err(|e| format!("Hedef dosya oluşturulamadı: {}", e))?;
         let mut writer = BufWriter::new(file);
 
         match target_format {
             SupportedImageFormat::Jpeg => {
-                let rgb_img = Self::composite_on_background(img, settings.conversion.jpeg_background_color);
+                let rgb_img =
+                    Self::composite_on_background(img, settings.conversion.jpeg_background_color);
                 let quality = settings.conversion.jpeg_quality.clamp(1, 100);
-                let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut writer, quality);
+                let mut encoder =
+                    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut writer, quality);
                 encoder
                     .encode(
                         rgb_img.as_raw(),
@@ -77,7 +84,8 @@ impl ImageConverter {
             }
             SupportedImageFormat::Bmp => {
                 // Blend alpha onto background color to prevent BMP alpha glitches
-                let rgb_img = Self::composite_on_background(img, settings.conversion.jpeg_background_color);
+                let rgb_img =
+                    Self::composite_on_background(img, settings.conversion.jpeg_background_color);
                 let dyn_rgb = DynamicImage::ImageRgb8(rgb_img);
                 dyn_rgb
                     .write_to(&mut writer, ImageFormat::Bmp)

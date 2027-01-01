@@ -1,7 +1,7 @@
+use slint::ComponentHandle;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::mpsc::Sender;
-use slint::ComponentHandle;
 
 use crate::config::settings::{AppSettings, CollisionStrategy, Language};
 use crate::core::event_manager::AppEvent;
@@ -235,8 +235,8 @@ slint::slint! {
             Row {
                 label: root.is_en ? "Middle click" : "Orta tuş";
                 description: root.is_en
-                    ? "Open on a selected file in Explorer or Desktop"
-                    : "Gezgin veya Masaüstü'nde seçili dosyada aç";
+                    ? "Desktop: Middle click · Explorer: Shift + Middle click"
+                    : "Masaüstü: Orta tık · Gezgin: Shift + Orta tık";
                 Toggle { checked <=> root.middle_click_enabled; }
             }
             Row {
@@ -454,11 +454,12 @@ impl SettingsController {
             .set_global_shortcut(current.shortcuts.global_shortcut.clone().into());
         self.window
             .set_jpeg_quality(current.conversion.jpeg_quality as i32);
-        self.window.set_collision_index(match current.conversion.collision_strategy {
-            CollisionStrategy::AddSuffix => 0,
-            CollisionStrategy::Overwrite => 1,
-            CollisionStrategy::Skip => 2,
-        });
+        self.window
+            .set_collision_index(match current.conversion.collision_strategy {
+                CollisionStrategy::AddSuffix => 0,
+                CollisionStrategy::Overwrite => 1,
+                CollisionStrategy::Skip => 2,
+            });
 
         let _ = self.window.show();
     }

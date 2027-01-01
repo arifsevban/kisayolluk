@@ -1,13 +1,19 @@
-use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicIsize, AtomicU64, Ordering};
 use std::sync::mpsc::Sender;
+use std::sync::Mutex;
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::*;
-use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST};
+use windows::Win32::Graphics::Gdi::{
+    GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::GetCurrentThreadId;
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_SHIFT};
 use windows::Win32::UI::WindowsAndMessaging::*;
+
+use crate::i18n::tr_current;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MouseEvent {
@@ -28,8 +34,16 @@ static MENU_POS_Y: AtomicI32 = AtomicI32::new(0);
 static MENU_HALF_SIZE: AtomicI32 = AtomicI32::new(220);
 static MENU_RADIUS: AtomicI32 = AtomicI32::new(225);
 
-static mut EVENT_SENDER: Option<Sender<MouseEvent>> = None;
-static mut HOOK_HANDLE: HHOOK = HHOOK(std::ptr::null_mut());
+static EVENT_SENDER: Mutex<Option<Sender<MouseEvent>>> = Mutex::new(None);
+static HOOK_HANDLE: AtomicIsize = AtomicIsize::new(0);
+
+fn send_mouse_event(event: MouseEvent) {
+    if let Ok(guard) = EVENT_SENDER.try_lock() {
+        if let Some(ref sender) = *guard {
+            let _ = sender.send(event);
+        }
+    }
+}
 
 pub struct MouseHookHandle {
     thread_handle: Option<JoinHandle<()>>,
@@ -114,9 +128,11 @@ pub fn set_menu_closed() {
     MENU_OPEN.store(false, Ordering::Relaxed);
 }
 
-pub fn start_mouse_hook(sender: Sender<MouseEvent>) -> std::result::Result<MouseHookHandle, String> {
-    unsafe {
-        EVENT_SENDER = Some(sender);
+pub fn start_mouse_hook(
+    sender: Sender<MouseEvent>,
+) -> std::result::Result<MouseHookHandle, String> {
+    if let Ok(mut guard) = EVENT_SENDER.lock() {
+        *guard = Some(sender);
     }
 
     let (ready_tx, ready_rx) = std::sync::mpsc::channel();
@@ -141,11 +157,15 @@ pub fn start_mouse_hook(sender: Sender<MouseEvent>) -> std::result::Result<Mouse
 
         match hook {
             Ok(h) => {
-                HOOK_HANDLE = h;
+                HOOK_HANDLE.store(h.0 as isize, Ordering::SeqCst);
                 let _ = ready_tx.send(Ok(thread_id));
             }
             Err(e) => {
-                let _ = ready_tx.send(Err(format!("Mouse hook başlatılamadı: {}", e)));
+                let _ = ready_tx.send(Err(format!(
+                    "{}: {}",
+                    tr_current("Mouse hook başlatılamadı", "Failed to start mouse hook"),
+                    e
+                )));
                 return;
             }
         }
@@ -155,9 +175,9 @@ pub fn start_mouse_hook(sender: Sender<MouseEvent>) -> std::result::Result<Mouse
             DispatchMessageW(&msg);
         }
 
-        if !HOOK_HANDLE.0.is_null() {
-            let _ = UnhookWindowsHookEx(HOOK_HANDLE);
-            HOOK_HANDLE = HHOOK(std::ptr::null_mut());
+        let raw = HOOK_HANDLE.swap(0, Ordering::SeqCst);
+        if raw != 0 {
+            let _ = UnhookWindowsHookEx(HHOOK(raw as *mut std::ffi::c_void));
         }
     });
 
@@ -167,7 +187,11 @@ pub fn start_mouse_hook(sender: Sender<MouseEvent>) -> std::result::Result<Mouse
             thread_id,
         }),
         Ok(Err(e)) => Err(e),
-        Err(_) => Err("Mouse hook başlatma zaman aşımına uğradı.".to_string()),
+        Err(_) => Err(tr_current(
+            "Mouse hook başlatma zaman aşımına uğradı.",
+            "Mouse hook startup timed out.",
+        )
+        .to_string()),
     }
 }
 
@@ -183,8 +207,16 @@ pub fn matches_wide_ignore_ascii_case(slice: &[u16], target: PCWSTR) -> bool {
             let c1 = slice[i];
             let c2 = *ptr;
             if c1 != c2 {
-                let lower1 = if c1 <= 0x7F { (c1 as u8).to_ascii_lowercase() as u16 } else { c1 };
-                let lower2 = if c2 <= 0x7F { (c2 as u8).to_ascii_lowercase() as u16 } else { c2 };
+                let lower1 = if c1 <= 0x7F {
+                    (c1 as u8).to_ascii_lowercase() as u16
+                } else {
+                    c1
+                };
+                let lower2 = if c2 <= 0x7F {
+                    (c2 as u8).to_ascii_lowercase() as u16
+                } else {
+                    c2
+                };
                 if lower1 != lower2 {
                     return false;
                 }
@@ -194,6 +226,11 @@ pub fn matches_wide_ignore_ascii_case(slice: &[u16], target: PCWSTR) -> bool {
         }
         i == slice.len()
     }
+}
+
+#[inline]
+unsafe fn is_shift_pressed() -> bool {
+    (GetAsyncKeyState(VK_SHIFT.0 as i32) as u16 & 0x8000) != 0
 }
 
 #[inline]
@@ -213,10 +250,8 @@ pub unsafe fn is_desktop_or_explorer_point(pt: POINT) -> bool {
         {
             return false;
         }
-        // Immediate desktop window classes under cursor
-        if matches_wide_ignore_ascii_case(name, w!("SysListView32"))
-            || matches_wide_ignore_ascii_case(name, w!("SHELLDLL_DefView"))
-            || matches_wide_ignore_ascii_case(name, w!("Progman"))
+        // Immediate desktop window classes under cursor (plain middle-click allowed)
+        if matches_wide_ignore_ascii_case(name, w!("Progman"))
             || matches_wide_ignore_ascii_case(name, w!("WorkerW"))
         {
             return true;
@@ -234,12 +269,17 @@ pub unsafe fn is_desktop_or_explorer_point(pt: POINT) -> bool {
         {
             return false;
         }
-        if matches_wide_ignore_ascii_case(root_name, w!("CabinetWClass"))
-            || matches_wide_ignore_ascii_case(root_name, w!("ExploreWClass"))
-            || matches_wide_ignore_ascii_case(root_name, w!("Progman"))
+        if matches_wide_ignore_ascii_case(root_name, w!("Progman"))
             || matches_wide_ignore_ascii_case(root_name, w!("WorkerW"))
         {
             return true;
+        }
+        // In File Explorer, require Shift+MiddleClick so Windows 11 native
+        // "open folder in new tab" and "close tab" middle-clicks remain intact.
+        if matches_wide_ignore_ascii_case(root_name, w!("CabinetWClass"))
+            || matches_wide_ignore_ascii_case(root_name, w!("ExploreWClass"))
+        {
+            return is_shift_pressed();
         }
     }
 
@@ -259,51 +299,48 @@ unsafe extern "system" fn low_level_mouse_proc(
 
             // 1. Outside Click Detection: close menu if user clicks outside the radial menu bounds
             let mut is_outside_click = false;
-            if MENU_OPEN.load(Ordering::Relaxed) {
-                if msg == WM_LBUTTONDOWN || msg == WM_RBUTTONDOWN || msg == WM_MBUTTONDOWN {
-                    let ms_hook = *(l_param.0 as *const MSLLHOOKSTRUCT);
-                    let click_x = ms_hook.pt.x;
-                    let click_y = ms_hook.pt.y;
+            if MENU_OPEN.load(Ordering::Relaxed)
+                && (msg == WM_LBUTTONDOWN || msg == WM_RBUTTONDOWN || msg == WM_MBUTTONDOWN)
+            {
+                let ms_hook = *(l_param.0 as *const MSLLHOOKSTRUCT);
+                let click_x = ms_hook.pt.x;
+                let click_y = ms_hook.pt.y;
 
-                    let menu_x = MENU_POS_X.load(Ordering::Relaxed);
-                    let menu_y = MENU_POS_Y.load(Ordering::Relaxed);
-                    let half = MENU_HALF_SIZE.load(Ordering::Relaxed);
-                    let radius = MENU_RADIUS.load(Ordering::Relaxed);
+                let menu_x = MENU_POS_X.load(Ordering::Relaxed);
+                let menu_y = MENU_POS_Y.load(Ordering::Relaxed);
+                let half = MENU_HALF_SIZE.load(Ordering::Relaxed);
+                let radius = MENU_RADIUS.load(Ordering::Relaxed);
 
-                    // Circular menu centered at (menu_x + half, menu_y + half) in physical pixels
-                    let center_x = menu_x + half;
-                    let center_y = menu_y + half;
-                    let dx = click_x - center_x;
-                    let dy = click_y - center_y;
-                    let dist_sq = dx * dx + dy * dy;
+                // Circular menu centered at (menu_x + half, menu_y + half) in physical pixels
+                let center_x = menu_x + half;
+                let center_y = menu_y + half;
+                let dx = click_x - center_x;
+                let dy = click_y - center_y;
+                let dist_sq = dx * dx + dy * dy;
 
-                    // If click is outside the scaled circular menu radius:
-                    if dist_sq > radius * radius {
-                        is_outside_click = true;
-                        if MENU_OPEN.swap(false, Ordering::Relaxed) {
-                            if let Some(ref sender) = EVENT_SENDER {
-                                let _ = sender.send(MouseEvent::OutsideClick);
-                            }
-                        }
+                // If click is outside the scaled circular menu radius:
+                if dist_sq > radius * radius {
+                    is_outside_click = true;
+                    if MENU_OPEN.swap(false, Ordering::Relaxed) {
+                        send_mouse_event(MouseEvent::OutsideClick);
                     }
                 }
             }
 
-            // 2. Middle Mouse Button (Mouse Wheel Click) Activation:
-            // Only active when middle-click trigger is enabled and the menu is not already open
+            // 2. Middle Mouse Button Activation:
+            // Desktop: MiddleClick; File Explorer: Shift+MiddleClick (preserves Win11 tabs).
             if MIDDLE_CLICK_ENABLED.load(Ordering::Relaxed)
                 && !is_outside_click
                 && !MENU_OPEN.load(Ordering::Relaxed)
+                && msg == WM_MBUTTONDOWN
             {
-                if msg == WM_MBUTTONDOWN {
-                    let ms_hook = *(l_param.0 as *const MSLLHOOKSTRUCT);
-                    if is_desktop_or_explorer_point(ms_hook.pt) {
-                        WAS_MBUTTON_DOWN.store(true, Ordering::Relaxed);
-                        MBUTTON_DOWN_POS_X.store(ms_hook.pt.x, Ordering::Relaxed);
-                        MBUTTON_DOWN_POS_Y.store(ms_hook.pt.y, Ordering::Relaxed);
-                        // Swallow WM_MBUTTONDOWN so Windows Explorer/Desktop doesn't start auto-scroll or selection
-                        return LRESULT(1);
-                    }
+                let ms_hook = *(l_param.0 as *const MSLLHOOKSTRUCT);
+                if is_desktop_or_explorer_point(ms_hook.pt) {
+                    WAS_MBUTTON_DOWN.store(true, Ordering::Relaxed);
+                    MBUTTON_DOWN_POS_X.store(ms_hook.pt.x, Ordering::Relaxed);
+                    MBUTTON_DOWN_POS_Y.store(ms_hook.pt.y, Ordering::Relaxed);
+                    // Swallow WM_MBUTTONDOWN so Desktop/Explorer doesn't start auto-scroll
+                    return LRESULT(1);
                 }
             }
 
@@ -318,12 +355,10 @@ unsafe extern "system" fn low_level_mouse_proc(
 
                     // Small tolerance for mouse jitter during click (<= 25px)
                     if dx * dx + dy * dy <= 25 * 25 {
-                        if let Some(ref sender) = EVENT_SENDER {
-                            let _ = sender.send(MouseEvent::MiddleClick {
-                                x: ms_hook.pt.x,
-                                y: ms_hook.pt.y,
-                            });
-                        }
+                        send_mouse_event(MouseEvent::MiddleClick {
+                            x: ms_hook.pt.x,
+                            y: ms_hook.pt.y,
+                        });
                     }
 
                     // Swallow WM_MBUTTONUP to cleanly pair with the swallowed WM_MBUTTONDOWN

@@ -1,4 +1,26 @@
+use std::sync::atomic::{AtomicU8, Ordering};
+
 use crate::config::settings::Language;
+
+static CURRENT_LANG: AtomicU8 = AtomicU8::new(0); // 0 = Tr, 1 = En
+
+/// Updates the process-wide active UI language used by low-level error helpers.
+pub fn set_current_language(lang: Language) {
+    let code = match lang {
+        Language::Tr => 0,
+        Language::En => 1,
+    };
+    CURRENT_LANG.store(code, Ordering::Relaxed);
+}
+
+/// Returns the active UI language.
+#[inline]
+pub fn current_language() -> Language {
+    match CURRENT_LANG.load(Ordering::Relaxed) {
+        1 => Language::En,
+        _ => Language::Tr,
+    }
+}
 
 /// Returns a localized static string for the given Turkish/English pair.
 #[inline]
@@ -7,6 +29,12 @@ pub fn tr(lang: Language, turkish: &'static str, english: &'static str) -> &'sta
         Language::Tr => turkish,
         Language::En => english,
     }
+}
+
+/// Returns a localized static string using the active process language.
+#[inline]
+pub fn tr_current(turkish: &'static str, english: &'static str) -> &'static str {
+    tr(current_language(), turkish, english)
 }
 
 pub struct Strings {
@@ -100,7 +128,10 @@ impl Strings {
         }
     }
     pub fn no_selection(&self) -> &'static str {
-        self.pick("Önce bir görsel dosyası seçin.", "Select an image file first.")
+        self.pick(
+            "Önce bir görsel dosyası seçin.",
+            "Select an image file first.",
+        )
     }
     pub fn multiple_selection(&self, count: usize) -> String {
         match self.lang {

@@ -28,13 +28,7 @@ fn test_menu_and_toast_repeatability() {
 
     // 2. Open and close toast 10 times sequentially
     for i in 1..=10 {
-        controller.show_toast(
-            &format!("Test bildirim {}", i),
-            i % 2 == 0,
-            false,
-            500,
-            400,
-        );
+        controller.show_toast(&format!("Test bildirim {}", i), i % 2 == 0, false, 500, 400);
         controller.hide();
         println!("Toast open/close cycle {} successful", i);
     }

@@ -1,7 +1,7 @@
-use std::sync::mpsc;
-use std::time::Duration;
 use kisayolluk::core::event_manager::{AppEvent, EventManager};
 use kisayolluk::system::mouse::MouseManager;
+use std::sync::mpsc;
+use std::time::Duration;
 
 #[test]
 fn test_mouse_manager_lifecycle_and_channel() {
@@ -18,7 +18,10 @@ fn test_mouse_manager_lifecycle_and_channel() {
 
     // 3. Verify no lingering events when idle
     let recv_result = rx.recv_timeout(Duration::from_millis(100));
-    assert!(recv_result.is_err(), "Idle hook should not produce false positive events");
+    assert!(
+        recv_result.is_err(),
+        "Idle hook should not produce false positive events"
+    );
 
     // 4. Stop mouse hook
     mouse_mgr.stop();
@@ -46,7 +49,10 @@ fn test_middle_click_event_channel_capacity_and_repeatability() {
         }
     }
 
-    assert_eq!(count, 25, "All 25 consecutive MiddleClick events must be received accurately");
+    assert_eq!(
+        count, 25,
+        "All 25 consecutive MiddleClick events must be received accurately"
+    );
 }
 
 #[test]
@@ -97,7 +103,10 @@ fn test_async_file_resolved_event_propagation() {
             assert_eq!(y, 300 + count);
         }
     }
-    assert_eq!(count, 20, "All 20 FileResolved events must arrive in sequence");
+    assert_eq!(
+        count, 20,
+        "All 20 FileResolved events must arrive in sequence"
+    );
 }
 
 #[test]
@@ -108,4 +117,3 @@ fn test_outside_click_bounds_logic() {
     set_menu_bounds(true, 500, 300);
     set_menu_closed();
 }
-

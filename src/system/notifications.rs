@@ -11,4 +11,3 @@ impl NotificationManager {
             .spawn();
     }
 }
-

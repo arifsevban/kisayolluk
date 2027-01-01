@@ -69,15 +69,21 @@ pub fn start_hotkey_listener(
     hotkey_str: &str,
     sender: Sender<()>,
 ) -> std::result::Result<HotkeyHandle, String> {
+    use crate::i18n::tr_current;
+
     let trimmed = hotkey_str.trim();
     if trimmed.is_empty() {
-        return Err("Kısayol boş bırakıldı.".to_string());
+        return Err(tr_current("Kısayol boş bırakıldı.", "Shortcut cannot be empty.").to_string());
     }
 
     let (modifiers, key) = parse_hotkey_string(trimmed);
     if (modifiers & !MOD_NOREPEAT).0 == 0 {
         return Err(format!(
-            "Kısayol en az bir değiştirici tuş içermelidir (Ctrl, Alt veya Shift): {}",
+            "{}: {}",
+            tr_current(
+                "Kısayol en az bir değiştirici tuş içermelidir (Ctrl, Alt veya Shift)",
+                "Shortcut must include at least one modifier key (Ctrl, Alt, or Shift)"
+            ),
             trimmed
         ));
     }
@@ -90,7 +96,11 @@ pub fn start_hotkey_listener(
         let registered = RegisterHotKey(None, HOTKEY_ID, modifiers, key);
 
         if let Err(e) = registered {
-            let _ = ready_tx.send(Err(format!("Kısayol tuşu kaydedilemedi: {}", e)));
+            let _ = ready_tx.send(Err(format!(
+                "{}: {}",
+                tr_current("Kısayol tuşu kaydedilemedi", "Failed to register hotkey"),
+                e
+            )));
             return;
         }
 
@@ -114,6 +124,10 @@ pub fn start_hotkey_listener(
             thread_id,
         }),
         Ok(Err(e)) => Err(e),
-        Err(_) => Err("Kısayol dinleyicisi başlatma zaman aşımına uğradı.".to_string()),
+        Err(_) => Err(tr_current(
+            "Kısayol dinleyicisi başlatma zaman aşımına uğradı.",
+            "Hotkey listener startup timed out.",
+        )
+        .to_string()),
     }
 }

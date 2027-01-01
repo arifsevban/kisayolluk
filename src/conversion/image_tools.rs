@@ -1,6 +1,6 @@
-use std::path::{Path, PathBuf};
 use image::imageops::FilterType;
 use image::GenericImageView;
+use std::path::{Path, PathBuf};
 
 use crate::config::settings::AppSettings;
 use crate::conversion::image_converter::ImageConverter;

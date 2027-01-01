@@ -1,5 +1,5 @@
-use std::sync::mpsc::Sender;
 use crate::platform::windows::keyboard::{start_hotkey_listener, HotkeyHandle};
+use std::sync::mpsc::Sender;
 
 pub struct KeyboardManager {
     handle: Option<HotkeyHandle>,

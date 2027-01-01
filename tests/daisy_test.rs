@@ -47,25 +47,40 @@ fn test_daisy_4_petals_symmetry_and_bounds() {
     // Top petal should be centered horizontally at x = 180
     let top = &petals[0];
     let top_center_x = top.pos_x + top.size / 2.0;
-    assert!((top_center_x - 180.0).abs() <= 1.0, "Top petal must be centered horizontally");
+    assert!(
+        (top_center_x - 180.0).abs() <= 1.0,
+        "Top petal must be centered horizontally"
+    );
     assert!(top.pos_y < 180.0, "Top petal must be in the upper half");
 
     // Right petal should be centered vertically at y = 180
     let right = &petals[1];
     let right_center_y = right.pos_y + right.size / 2.0;
-    assert!((right_center_y - 180.0).abs() <= 1.0, "Right petal must be centered vertically");
+    assert!(
+        (right_center_y - 180.0).abs() <= 1.0,
+        "Right petal must be centered vertically"
+    );
     assert!(right.pos_x > 180.0, "Right petal must be in the right half");
 
     // Bottom petal should be centered horizontally at x = 180
     let bottom = &petals[2];
     let bottom_center_x = bottom.pos_x + bottom.size / 2.0;
-    assert!((bottom_center_x - 180.0).abs() <= 1.0, "Bottom petal must be centered horizontally");
-    assert!(bottom.pos_y > 180.0, "Bottom petal must be in the lower half");
+    assert!(
+        (bottom_center_x - 180.0).abs() <= 1.0,
+        "Bottom petal must be centered horizontally"
+    );
+    assert!(
+        bottom.pos_y > 180.0,
+        "Bottom petal must be in the lower half"
+    );
 
     // Left petal should be centered vertically at y = 180
     let left = &petals[3];
     let left_center_y = left.pos_y + left.size / 2.0;
-    assert!((left_center_y - 180.0).abs() <= 1.0, "Left petal must be centered vertically");
+    assert!(
+        (left_center_y - 180.0).abs() <= 1.0,
+        "Left petal must be centered vertically"
+    );
     assert!(left.pos_x < 180.0, "Left petal must be in the left half");
 }
 
@@ -119,8 +134,14 @@ fn test_annular_wedge_path_format() {
         let path = p.path_data.as_str();
         assert!(path.starts_with('M'), "Path must start with M (moveto)");
         assert!(path.ends_with('Z'), "Path must end with Z (closepath)");
-        assert!(path.contains(" A "), "Path must contain elliptical arc command");
-        assert!(path.contains(" Q "), "Path must contain quadratic bezier rounded corners");
+        assert!(
+            path.contains(" A "),
+            "Path must contain elliptical arc command"
+        );
+        assert!(
+            path.contains(" Q "),
+            "Path must contain quadratic bezier rounded corners"
+        );
     }
 
     assert_eq!(petals[0].arrow.as_str(), "▲");
@@ -160,11 +181,11 @@ fn test_satellite_arc_petals_generation() {
     assert_eq!(sats[5].id.as_str(), "fmt:tiff");
 
     // Verify bottom (+PI/2) and left (PI) satellite arcs also fit within 440x440
-    let bottom_sats = create_satellite_petals(&formats[..5], 220.0, 220.0, std::f32::consts::FRAC_PI_2);
+    let bottom_sats =
+        create_satellite_petals(&formats[..5], 220.0, 220.0, std::f32::consts::FRAC_PI_2);
     let left_sats = create_satellite_petals(&formats[..4], 220.0, 220.0, std::f32::consts::PI);
     for s in bottom_sats.iter().chain(left_sats.iter()) {
         assert!(s.pos_x >= 0.0 && s.pos_x + s.size_w <= 440.0);
         assert!(s.pos_y >= 0.0 && s.pos_y + s.size_h <= 440.0);
     }
 }
-

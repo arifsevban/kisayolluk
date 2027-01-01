@@ -1,6 +1,6 @@
-use std::path::{Path, PathBuf};
 use crate::config::settings::CollisionStrategy;
 use crate::files::file_type::SupportedImageFormat;
+use std::path::{Path, PathBuf};
 
 pub struct OutputManager;
 
@@ -77,4 +77,3 @@ impl OutputManager {
         }
     }
 }
-

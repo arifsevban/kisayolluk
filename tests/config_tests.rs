@@ -39,15 +39,42 @@ fn test_settings_serialization_roundtrip() {
 
 #[test]
 fn test_supported_format_extensions() {
-    assert_eq!(SupportedImageFormat::from_extension("png"), Some(SupportedImageFormat::Png));
-    assert_eq!(SupportedImageFormat::from_extension("jpg"), Some(SupportedImageFormat::Jpeg));
-    assert_eq!(SupportedImageFormat::from_extension("jpeg"), Some(SupportedImageFormat::Jpeg));
-    assert_eq!(SupportedImageFormat::from_extension("webp"), Some(SupportedImageFormat::Webp));
-    assert_eq!(SupportedImageFormat::from_extension("ico"), Some(SupportedImageFormat::Ico));
-    assert_eq!(SupportedImageFormat::from_extension("gif"), Some(SupportedImageFormat::Gif));
-    assert_eq!(SupportedImageFormat::from_extension("bmp"), Some(SupportedImageFormat::Bmp));
-    assert_eq!(SupportedImageFormat::from_extension("tiff"), Some(SupportedImageFormat::Tiff));
-    assert_eq!(SupportedImageFormat::from_extension("tif"), Some(SupportedImageFormat::Tiff));
+    assert_eq!(
+        SupportedImageFormat::from_extension("png"),
+        Some(SupportedImageFormat::Png)
+    );
+    assert_eq!(
+        SupportedImageFormat::from_extension("jpg"),
+        Some(SupportedImageFormat::Jpeg)
+    );
+    assert_eq!(
+        SupportedImageFormat::from_extension("jpeg"),
+        Some(SupportedImageFormat::Jpeg)
+    );
+    assert_eq!(
+        SupportedImageFormat::from_extension("webp"),
+        Some(SupportedImageFormat::Webp)
+    );
+    assert_eq!(
+        SupportedImageFormat::from_extension("ico"),
+        Some(SupportedImageFormat::Ico)
+    );
+    assert_eq!(
+        SupportedImageFormat::from_extension("gif"),
+        Some(SupportedImageFormat::Gif)
+    );
+    assert_eq!(
+        SupportedImageFormat::from_extension("bmp"),
+        Some(SupportedImageFormat::Bmp)
+    );
+    assert_eq!(
+        SupportedImageFormat::from_extension("tiff"),
+        Some(SupportedImageFormat::Tiff)
+    );
+    assert_eq!(
+        SupportedImageFormat::from_extension("tif"),
+        Some(SupportedImageFormat::Tiff)
+    );
     assert_eq!(SupportedImageFormat::from_extension("exe"), None);
     assert_eq!(SupportedImageFormat::from_extension("txt"), None);
 }

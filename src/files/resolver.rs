@@ -13,4 +13,3 @@ pub enum FileResolverResult {
 pub fn resolve_selected_file() -> FileResolverResult {
     explorer::get_explorer_selection()
 }
-

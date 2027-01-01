@@ -1,10 +1,10 @@
 use std::path::PathBuf;
 use windows::core::*;
 use windows::Win32::Foundation::*;
-use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::Win32::System::Com::*;
 use windows::Win32::System::Variant::*;
 use windows::Win32::UI::Shell::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::files::file_context::FileContext;
 use crate::files::resolver::FileResolverResult;
@@ -105,7 +105,9 @@ pub fn get_explorer_selection() -> FileResolverResult {
         let sw: Result<IShellWindows> = CoCreateInstance(&ShellWindows, None, CLSCTX_ALL);
         let sw = match sw {
             Ok(s) => s,
-            Err(e) => return FileResolverResult::Error(format!("ShellWindows başlatılamadı: {}", e)),
+            Err(e) => {
+                return FileResolverResult::Error(format!("ShellWindows başlatılamadı: {}", e))
+            }
         };
 
         // Check foreground window and cursor window
@@ -130,8 +132,7 @@ pub fn get_explorer_selection() -> FileResolverResult {
         let is_explorer = is_explorer_fg || is_explorer_cursor;
 
         let is_desktop_fg = class_name == "Progman" || class_name == "WorkerW";
-        let is_desktop_cursor =
-            cursor_root_class == "Progman" || cursor_root_class == "WorkerW";
+        let is_desktop_cursor = cursor_root_class == "Progman" || cursor_root_class == "WorkerW";
         let is_desktop = is_desktop_fg || (!is_explorer_fg && is_desktop_cursor);
 
         // 1. Direct Explorer check first when an Explorer window is active or under cursor
@@ -160,7 +161,13 @@ pub fn get_explorer_selection() -> FileResolverResult {
             let empty = VARIANT::default();
             let hwnd_var = VARIANT::default();
             let mut phwnd = 0;
-            if let Ok(disp) = sw.FindWindowSW(&empty, &hwnd_var, SWC_DESKTOP, &mut phwnd, SWFO_NEEDDISPATCH) {
+            if let Ok(disp) = sw.FindWindowSW(
+                &empty,
+                &hwnd_var,
+                SWC_DESKTOP,
+                &mut phwnd,
+                SWFO_NEEDDISPATCH,
+            ) {
                 return extract_selection_from_dispatch(&disp);
             }
         }
@@ -169,9 +176,18 @@ pub fn get_explorer_selection() -> FileResolverResult {
         let empty = VARIANT::default();
         let hwnd_var = VARIANT::default();
         let mut phwnd = 0;
-        if let Ok(disp) = sw.FindWindowSW(&empty, &hwnd_var, SWC_DESKTOP, &mut phwnd, SWFO_NEEDDISPATCH) {
+        if let Ok(disp) = sw.FindWindowSW(
+            &empty,
+            &hwnd_var,
+            SWC_DESKTOP,
+            &mut phwnd,
+            SWFO_NEEDDISPATCH,
+        ) {
             let res = extract_selection_from_dispatch(&disp);
-            if matches!(res, FileResolverResult::Selected(_) | FileResolverResult::MultipleSelection(_)) {
+            if matches!(
+                res,
+                FileResolverResult::Selected(_) | FileResolverResult::MultipleSelection(_)
+            ) {
                 return res;
             }
         }
@@ -182,7 +198,10 @@ pub fn get_explorer_selection() -> FileResolverResult {
             let var_index = VARIANT::from(i);
             if let Ok(disp) = sw.Item(&var_index) {
                 let res = extract_selection_from_dispatch(&disp);
-                if matches!(res, FileResolverResult::Selected(_) | FileResolverResult::MultipleSelection(_)) {
+                if matches!(
+                    res,
+                    FileResolverResult::Selected(_) | FileResolverResult::MultipleSelection(_)
+                ) {
                     return res;
                 }
             }

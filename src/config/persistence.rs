@@ -1,6 +1,6 @@
+use crate::config::settings::AppSettings;
 use std::fs;
 use std::path::PathBuf;
-use crate::config::settings::AppSettings;
 
 pub fn get_config_dir() -> PathBuf {
     if let Ok(appdata) = std::env::var("APPDATA") {

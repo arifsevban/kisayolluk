@@ -152,7 +152,10 @@ impl SystemTray {
 
             if !added {
                 let err = windows::Win32::Foundation::GetLastError();
-                let _ = ready_tx.send(Err(format!("Sistem tepsisi simgesi eklenemedi (err: {:?}, icon: {:?}).", err, icon.0)));
+                let _ = ready_tx.send(Err(format!(
+                    "Sistem tepsisi simgesi eklenemedi (err: {:?}, icon: {:?}).",
+                    err, icon.0
+                )));
                 return;
             }
 
@@ -199,7 +202,12 @@ impl SystemTray {
     pub fn stop(&mut self) {
         if self.hwnd != 0 {
             unsafe {
-                let _ = PostMessageW(Some(HWND(self.hwnd as *mut _)), WM_CLOSE, WPARAM(0), LPARAM(0));
+                let _ = PostMessageW(
+                    Some(HWND(self.hwnd as *mut _)),
+                    WM_CLOSE,
+                    WPARAM(0),
+                    LPARAM(0),
+                );
             }
         }
         if let Some(handle) = self.thread_handle.take() {
@@ -264,8 +272,9 @@ unsafe extern "system" fn tray_wnd_proc(
         _ => {
             let tb_msg = TASKBAR_CREATED_MSG.load(Ordering::SeqCst);
             if tb_msg != 0 && msg == tb_msg {
-                let hinstance = windows::Win32::System::LibraryLoader::GetModuleHandleW(PCWSTR::null())
-                    .unwrap_or_default();
+                let hinstance =
+                    windows::Win32::System::LibraryLoader::GetModuleHandleW(PCWSTR::null())
+                        .unwrap_or_default();
                 let icon = load_app_icon(HINSTANCE(hinstance.0));
                 let nid = build_notify_icon_data(hwnd, icon);
                 let _ = Shell_NotifyIconW(NIM_ADD, &nid);
@@ -290,7 +299,11 @@ unsafe fn show_tray_menu(hwnd: HWND) {
         (true, true) => w!("Kısayolluk: Enabled (Click to Disable)"),
         (false, true) => w!("Kısayolluk: Disabled (Click to Enable)"),
     };
-    let settings_text = if is_en { w!("Settings...") } else { w!("Ayarlar...") };
+    let settings_text = if is_en {
+        w!("Settings...")
+    } else {
+        w!("Ayarlar...")
+    };
     let about_text = if is_en { w!("About") } else { w!("Hakkında") };
     let exit_text = if is_en { w!("Exit") } else { w!("Çıkış") };
 
@@ -305,14 +318,6 @@ unsafe fn show_tray_menu(hwnd: HWND) {
     let _ = GetCursorPos(&mut pt);
 
     let _ = SetForegroundWindow(hwnd);
-    let _ = TrackPopupMenu(
-        menu,
-        TPM_RIGHTBUTTON,
-        pt.x,
-        pt.y,
-        Some(0),
-        hwnd,
-        None,
-    );
+    let _ = TrackPopupMenu(menu, TPM_RIGHTBUTTON, pt.x, pt.y, Some(0), hwnd, None);
     let _ = DestroyMenu(menu);
 }

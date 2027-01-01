@@ -20,13 +20,25 @@ pub fn copy_text_to_clipboard(text: &str) -> Result<(), String> {
         let result = (|| {
             let _ = EmptyClipboard();
 
-            let hmem = GlobalAlloc(GMEM_MOVEABLE, byte_len)
-                .map_err(|e| format!("Pano belleği ayrılamadı: {}", e))?;
+            let hmem = GlobalAlloc(GMEM_MOVEABLE, byte_len).map_err(|e| {
+                format!(
+                    "{}: {}",
+                    crate::i18n::tr_current(
+                        "Pano belleği ayrılamadı",
+                        "Failed to allocate clipboard memory"
+                    ),
+                    e
+                )
+            })?;
 
             let ptr = GlobalLock(hmem) as *mut u16;
             if ptr.is_null() {
                 let _ = GlobalFree(Some(hmem));
-                return Err("Pano belleği kilitlenemedi.".to_string());
+                return Err(crate::i18n::tr_current(
+                    "Pano belleği kilitlenemedi.",
+                    "Failed to lock clipboard memory.",
+                )
+                .to_string());
             }
 
             std::ptr::copy_nonoverlapping(utf16.as_ptr(), ptr, utf16.len());
@@ -34,7 +46,11 @@ pub fn copy_text_to_clipboard(text: &str) -> Result<(), String> {
 
             if SetClipboardData(CF_UNICODETEXT.0 as u32, Some(HANDLE(hmem.0))).is_err() {
                 let _ = GlobalFree(Some(hmem));
-                return Err("Metin panoya yazılamadı.".to_string());
+                return Err(crate::i18n::tr_current(
+                    "Metin panoya yazılamadı.",
+                    "Failed to write text to clipboard.",
+                )
+                .to_string());
             }
 
             Ok(())
@@ -56,7 +72,13 @@ pub fn copy_image_to_clipboard(source_path: &Path) -> Result<(), String> {
     let pixel_bytes = (width as usize)
         .checked_mul(height as usize)
         .and_then(|n| n.checked_mul(4))
-        .ok_or_else(|| "Görsel pano için çok büyük.".to_string())?;
+        .ok_or_else(|| {
+            crate::i18n::tr_current(
+                "Görsel pano için çok büyük.",
+                "Image is too large for clipboard.",
+            )
+            .to_string()
+        })?;
     let total_size = header_size + pixel_bytes;
 
     let header = BITMAPINFOHEADER {

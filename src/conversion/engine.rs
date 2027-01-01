@@ -1,8 +1,8 @@
-use std::path::{Path, PathBuf};
 use crate::config::settings::AppSettings;
 use crate::conversion::image_converter::ImageConverter;
 use crate::conversion::output_manager::OutputManager;
 use crate::files::file_type::SupportedImageFormat;
+use std::path::{Path, PathBuf};
 
 pub struct ConversionEngine;
 
@@ -19,8 +19,8 @@ impl ConversionEngine {
             settings.conversion.collision_strategy,
         )?;
 
-        let final_path = ImageConverter::convert(source_path, &output_path, target_format, settings)?;
+        let final_path =
+            ImageConverter::convert(source_path, &output_path, target_format, settings)?;
         Ok(final_path)
     }
 }
-

@@ -1,12 +1,11 @@
-pub mod mouse;
 pub mod keyboard;
-pub mod tray;
-pub mod startup;
+pub mod mouse;
 pub mod notifications;
+pub mod startup;
+pub mod tray;
 
-pub use mouse::MouseManager;
 pub use keyboard::KeyboardManager;
-pub use tray::{SystemTray, TrayCommand};
-pub use startup::{set_startup, is_startup_enabled};
+pub use mouse::MouseManager;
 pub use notifications::NotificationManager;
-
+pub use startup::{is_startup_enabled, set_startup};
+pub use tray::{SystemTray, TrayCommand};

@@ -1,5 +1,5 @@
-use std::sync::mpsc::Sender;
 use crate::platform::windows::mouse_hook::{start_mouse_hook, MouseEvent, MouseHookHandle};
+use std::sync::mpsc::Sender;
 
 pub struct MouseManager {
     handle: Option<MouseHookHandle>,

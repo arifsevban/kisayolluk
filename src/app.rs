@@ -90,29 +90,55 @@ impl KisayollukApp {
         }
     }
 
-    pub fn new(
-        settings: AppSettings,
-        event_sender: Sender<AppEvent>,
-    ) -> Result<Self, String> {
+    pub fn new(settings: AppSettings, event_sender: Sender<AppEvent>) -> Result<Self, String> {
+        crate::i18n::set_current_language(settings.general.language);
         let app_state = AppState::new(settings.clone());
         let es = EventSender::new(event_sender.clone());
 
-        let radial_ui = RadialMenuController::new(event_sender.clone())
-            .map_err(|e| format!("Radial UI başlatılamadı: {}", e))?;
+        let radial_ui = RadialMenuController::new(event_sender.clone()).map_err(|e| {
+            format!(
+                "{}: {}",
+                crate::i18n::tr_current(
+                    "Radial UI başlatılamadı",
+                    "Failed to initialize Radial UI"
+                ),
+                e
+            )
+        })?;
         radial_ui.set_language(settings.general.language);
 
-        let settings_ui = SettingsController::new(event_sender.clone())
-            .map_err(|e| format!("Settings UI başlatılamadı: {}", e))?;
+        let settings_ui = SettingsController::new(event_sender.clone()).map_err(|e| {
+            format!(
+                "{}: {}",
+                crate::i18n::tr_current(
+                    "Settings UI başlatılamadı",
+                    "Failed to initialize Settings UI"
+                ),
+                e
+            )
+        })?;
 
-        let about_ui = AboutController::new()
-            .map_err(|e| format!("About UI başlatılamadı: {}", e))?;
+        let about_ui = AboutController::new().map_err(|e| {
+            format!(
+                "{}: {}",
+                crate::i18n::tr_current("About UI başlatılamadı", "Failed to initialize About UI"),
+                e
+            )
+        })?;
 
         let mut mouse_mgr = MouseManager::new();
         let es_mouse = event_sender.clone();
         let (mouse_tx, mouse_rx) = std::sync::mpsc::channel();
-        mouse_mgr
-            .start(mouse_tx)
-            .map_err(|e| format!("Mouse yöneticisi başlatılamadı: {}", e))?;
+        mouse_mgr.start(mouse_tx).map_err(|e| {
+            format!(
+                "{}: {}",
+                crate::i18n::tr_current(
+                    "Mouse yöneticisi başlatılamadı",
+                    "Failed to start mouse manager"
+                ),
+                e
+            )
+        })?;
         mouse_mgr.set_enabled(settings.general.enabled);
         mouse_mgr.set_middle_click_enabled(settings.shortcuts.middle_click_enabled);
 
@@ -211,7 +237,8 @@ impl KisayollukApp {
                 match resolution {
                     FileResolverResult::Selected(ctx) => {
                         if ctx.is_directory {
-                            self.radial_ui.show_toast(s.folder_selected(), true, false, x, y);
+                            self.radial_ui
+                                .show_toast(s.folder_selected(), true, false, x, y);
                             return;
                         }
 
@@ -231,19 +258,16 @@ impl KisayollukApp {
                         self.radial_ui.show_menu(&ctx, x, y);
                     }
                     FileResolverResult::NoSelection => {
-                        self.radial_ui.show_toast(s.no_selection(), true, false, x, y);
+                        self.radial_ui
+                            .show_toast(s.no_selection(), true, false, x, y);
                     }
                     FileResolverResult::MultipleSelection(count) => {
-                        self.radial_ui.show_toast(
-                            &s.multiple_selection(count),
-                            true,
-                            false,
-                            x,
-                            y,
-                        );
+                        self.radial_ui
+                            .show_toast(&s.multiple_selection(count), true, false, x, y);
                     }
                     FileResolverResult::UnsupportedApp => {
-                        self.radial_ui.show_toast(s.unsupported_app(), true, false, x, y);
+                        self.radial_ui
+                            .show_toast(s.unsupported_app(), true, false, x, y);
                     }
                     FileResolverResult::Error(err) => {
                         self.radial_ui.show_toast(&err, true, false, x, y);
@@ -433,17 +457,19 @@ impl KisayollukApp {
                     let state = self.state.clone();
                     let source_path = file.path.clone();
 
-                    thread::spawn(move || match ImageTools::rotate_90_cw(&source_path, &settings) {
-                        Ok(output_path) => {
-                            state.set_last_output_path(Some(output_path.clone()));
-                            println!("Görsel döndürüldü: {}", output_path.display());
-                        }
-                        Err(err) => {
-                            let s = Strings::new(settings.general.language);
-                            event_sender.send(AppEvent::ShowToast {
-                                message: s.err_rotate(&err),
-                                is_error: true,
-                            });
+                    thread::spawn(move || {
+                        match ImageTools::rotate_90_cw(&source_path, &settings) {
+                            Ok(output_path) => {
+                                state.set_last_output_path(Some(output_path.clone()));
+                                println!("Görsel döndürüldü: {}", output_path.display());
+                            }
+                            Err(err) => {
+                                let s = Strings::new(settings.general.language);
+                                event_sender.send(AppEvent::ShowToast {
+                                    message: s.err_rotate(&err),
+                                    is_error: true,
+                                });
+                            }
                         }
                     });
                 }
@@ -458,17 +484,19 @@ impl KisayollukApp {
                     let state = self.state.clone();
                     let source_path = file.path.clone();
 
-                    thread::spawn(move || match ImageTools::strip_metadata(&source_path, &settings) {
-                        Ok(output_path) => {
-                            state.set_last_output_path(Some(output_path.clone()));
-                            println!("Meta veriler temizlendi: {}", output_path.display());
-                        }
-                        Err(err) => {
-                            let s = Strings::new(settings.general.language);
-                            event_sender.send(AppEvent::ShowToast {
-                                message: s.err_strip_exif(&err),
-                                is_error: true,
-                            });
+                    thread::spawn(move || {
+                        match ImageTools::strip_metadata(&source_path, &settings) {
+                            Ok(output_path) => {
+                                state.set_last_output_path(Some(output_path.clone()));
+                                println!("Meta veriler temizlendi: {}", output_path.display());
+                            }
+                            Err(err) => {
+                                let s = Strings::new(settings.general.language);
+                                event_sender.send(AppEvent::ShowToast {
+                                    message: s.err_strip_exif(&err),
+                                    is_error: true,
+                                });
+                            }
                         }
                     });
                 }
@@ -506,20 +534,24 @@ impl KisayollukApp {
             }
 
             AppEvent::ShowAbout => {
-                self.about_ui.show(self.state.get_settings().general.language);
+                self.about_ui
+                    .show(self.state.get_settings().general.language);
             }
 
             AppEvent::SettingsUpdated(new_settings) => {
                 let _ = save_settings(&new_settings);
                 let _ = set_startup(new_settings.general.start_with_windows);
 
+                crate::i18n::set_current_language(new_settings.general.language);
                 self.radial_ui.set_language(new_settings.general.language);
                 self.mouse_mgr.set_enabled(new_settings.general.enabled);
                 self.mouse_mgr
                     .set_middle_click_enabled(new_settings.shortcuts.middle_click_enabled);
 
                 // Live re-register global shortcut if changed
-                if self.keyboard_mgr.current_hotkey() != new_settings.shortcuts.global_shortcut.trim() {
+                if self.keyboard_mgr.current_hotkey()
+                    != new_settings.shortcuts.global_shortcut.trim()
+                {
                     if let Err(err) = Self::spawn_hotkey_manager(
                         &mut self.keyboard_mgr,
                         &new_settings.shortcuts.global_shortcut,

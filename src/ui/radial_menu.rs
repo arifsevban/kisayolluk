@@ -1,7 +1,7 @@
+use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::mpsc::Sender;
-use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::config::settings::Language;
 use crate::conversion::ResizePreset;
@@ -616,7 +616,13 @@ pub fn create_daisy_petals(
             let end_angle = mid_angle + (step - gap) / 2.0;
 
             let path_data = generate_annular_wedge_path(
-                center_x, center_y, r_in, r_out, start_angle, end_angle, 0.0,
+                center_x,
+                center_y,
+                r_in,
+                r_out,
+                start_angle,
+                end_angle,
+                0.0,
             );
 
             let label_cx = center_x + r_mid * mid_angle.cos();
@@ -687,7 +693,13 @@ pub fn create_satellite_items(
             let end_angle = mid_angle + (step - gap) / 2.0;
 
             let path_data = generate_annular_wedge_path(
-                cx, cy, r_in, r_out, start_angle, end_angle, corner_radius,
+                cx,
+                cy,
+                r_in,
+                r_out,
+                start_angle,
+                end_angle,
+                corner_radius,
             );
 
             let label_cx = cx + r_mid * mid_angle.cos();
@@ -791,13 +803,7 @@ fn build_tools_satellites(lang: Language) -> (Vec<TargetFormatItem>, f32) {
     ];
 
     let span_deg = 118.0;
-    let items = create_satellite_items(
-        &entries,
-        220.0,
-        220.0,
-        std::f32::consts::PI,
-        span_deg,
-    );
+    let items = create_satellite_items(&entries, 220.0, 220.0, std::f32::consts::PI, span_deg);
     (items, span_deg)
 }
 
@@ -948,16 +954,15 @@ impl RadialMenuController {
         let full = (440.0 * scale).round() as i32;
         let half = full / 2;
 
-        let (pos_x, pos_y) =
-            if let Some((left, top, right, bottom)) =
-                crate::platform::windows::mouse_hook::get_monitor_work_area(x, y)
-            {
-                let max_x = (right - full).max(left);
-                let max_y = (bottom - full).max(top);
-                ((x - half).clamp(left, max_x), (y - half).clamp(top, max_y))
-            } else {
-                ((x - half).max(0), (y - half).max(0))
-            };
+        let (pos_x, pos_y) = if let Some((left, top, right, bottom)) =
+            crate::platform::windows::mouse_hook::get_monitor_work_area(x, y)
+        {
+            let max_x = (right - full).max(left);
+            let max_y = (bottom - full).max(top);
+            ((x - half).clamp(left, max_x), (y - half).clamp(top, max_y))
+        } else {
+            ((x - half).max(0), (y - half).max(0))
+        };
 
         self.window
             .window()
@@ -1037,14 +1042,7 @@ impl RadialMenuController {
         let _ = self.window.show();
     }
 
-    pub fn show_toast(
-        &self,
-        message: &str,
-        is_error: bool,
-        can_open_folder: bool,
-        x: i32,
-        y: i32,
-    ) {
+    pub fn show_toast(&self, message: &str, is_error: bool, can_open_folder: bool, x: i32, y: i32) {
         self.show_toast_with_duration(
             message,
             is_error,

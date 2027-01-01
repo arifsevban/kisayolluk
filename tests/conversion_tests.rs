@@ -1,10 +1,10 @@
-use std::fs;
 use image::{ImageBuffer, Rgba};
 use kisayolluk::config::settings::{AppSettings, CollisionStrategy};
 use kisayolluk::conversion::engine::ConversionEngine;
 use kisayolluk::conversion::image_tools::{ImageTools, ResizePreset};
 use kisayolluk::conversion::output_manager::OutputManager;
 use kisayolluk::files::file_type::SupportedImageFormat;
+use std::fs;
 
 #[test]
 fn test_target_formats_excludes_source() {

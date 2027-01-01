@@ -1,5 +1,5 @@
-use std::time::Duration;
 use slint::ComponentHandle;
+use std::time::Duration;
 
 slint::slint! {
     export component TestWin inherits Window {

@@ -1,7 +1,7 @@
 #![windows_subsystem = "windows"]
 
-use std::rc::Rc;
 use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use windows::core::*;
@@ -9,9 +9,9 @@ use windows::Win32::Foundation::*;
 use windows::Win32::System::Threading::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
+use kisayolluk::app::KisayollukApp;
 use kisayolluk::config::persistence::load_settings;
 use kisayolluk::core::event_manager::EventManager;
-use kisayolluk::app::KisayollukApp;
 
 thread_local! {
     static APP_INSTANCE: RefCell<Option<Rc<RefCell<KisayollukApp>>>> = RefCell::new(None);
